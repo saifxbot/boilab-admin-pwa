@@ -1,8 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useAuth } from 'react-oidc-context';
 import { ArrowLeft } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { groupsFromUser, hasMinimumRole } from '@/lib/auth/rbac';
 import { useBook, type BookDetail } from './use-books';
 import { BookStatusBadge } from './book-status-badge';
 
@@ -38,6 +41,8 @@ function fmtDate(value: string | null | undefined) {
 }
 
 function Content({ book }: { book: BookDetail }) {
+  const auth = useAuth();
+  const canEdit = hasMinimumRole(groupsFromUser(auth.user), 'EDITOR');
   return (
     <div className="space-y-6">
       <div>
@@ -61,7 +66,14 @@ function Content({ book }: { book: BookDetail }) {
             </p>
           )}
         </div>
-        <BookStatusBadge status={book.status} />
+        <div className="flex items-center gap-3">
+          <BookStatusBadge status={book.status} />
+          {canEdit && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/books/${book.id}/edit`}>Edit</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card className="p-6">
