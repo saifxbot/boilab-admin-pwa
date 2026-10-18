@@ -10,6 +10,7 @@ export type BookDetail = components['schemas']['BookDetailDto'];
 export type CreateBookInput = components['schemas']['CreateBookDto'];
 export type UpdateBookInput = components['schemas']['UpdateBookDto'];
 export type CreateBookResponse = components['schemas']['CreateBookResponseDto'];
+export type WorkflowResponse = components['schemas']['WorkflowResponseDto'];
 
 export const BOOK_STATUSES = [
   'DRAFT',
@@ -102,4 +103,50 @@ export function useUpdateBook() {
       });
     },
   });
+}
+
+type WorkflowAction = 'publish' | 'unpublish' | 'archive';
+
+function useWorkflowMutation(bookId: string, action: WorkflowAction) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      body: Record<string, unknown>,
+    ): Promise<WorkflowResponse> => {
+      const res = await client.POST(
+        `/api/v1/admin/books/{bookId}/${action}` as '/api/v1/admin/books/{bookId}/publish',
+        { params: { path: { bookId } }, body: body as never },
+      );
+      return unwrap<WorkflowResponse>(res);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [...KEY, 'list'] });
+      void qc.invalidateQueries({ queryKey: [...KEY, 'detail', bookId] });
+      void qc.invalidateQueries({
+        queryKey: ['admin', 'books', 'versions', bookId],
+      });
+    },
+  });
+}
+
+export function usePublishBook(bookId: string) {
+  const m = useWorkflowMutation(bookId, 'publish');
+  return {
+    ...m,
+    publish: (versionId?: string) =>
+      m.mutateAsync(versionId ? { versionId } : {}),
+  };
+}
+
+export function useUnpublishBook(bookId: string) {
+  const m = useWorkflowMutation(bookId, 'unpublish');
+  return { ...m, unpublish: (reason: string) => m.mutateAsync({ reason }) };
+}
+
+export function useArchiveBook(bookId: string) {
+  const m = useWorkflowMutation(bookId, 'archive');
+  return {
+    ...m,
+    archive: (reason?: string) => m.mutateAsync(reason ? { reason } : {}),
+  };
 }

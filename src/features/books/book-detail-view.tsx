@@ -9,6 +9,7 @@ import { groupsFromUser, hasMinimumRole } from '@/lib/auth/rbac';
 import { useBook, type BookDetail } from './use-books';
 import { BookStatusBadge } from './book-status-badge';
 import { VersionsSection } from './versions-section';
+import { WorkflowActions } from './workflow-actions';
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -74,6 +75,7 @@ function Content({ book }: { book: BookDetail }) {
               <Link href={`/books/${book.id}/edit`}>Edit</Link>
             </Button>
           )}
+          <WorkflowActions book={book} />
         </div>
       </div>
 

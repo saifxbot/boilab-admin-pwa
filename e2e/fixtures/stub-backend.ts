@@ -239,6 +239,35 @@ export class StubBackend {
         themes: [{ id: 'theme-love', name: 'Love', slug: 'love' }],
         moods: [{ id: 'mood-uplifting', name: 'Uplifting', slug: 'uplifting' }],
       },
+      {
+        id: 'book-approved',
+        slug: 'the-postmaster',
+        title: 'The Postmaster',
+        status: 'APPROVED',
+        sourceLanguageId: 'lang-bn',
+        readingLanguageId: 'lang-en',
+        publisherId: null,
+        revision: 1,
+        publishedAt: null,
+        createdAt: t,
+        updatedAt: t,
+        originalTitle: null,
+        subtitle: null,
+        description: 'A short story awaiting publication.',
+        originalPublicationDate: null,
+        currentVersionId: 'version-approved',
+        authors: [
+          {
+            id: 'author-tagore',
+            name: 'Rabindranath Tagore',
+            slug: 'rabindranath-tagore',
+          },
+        ],
+        translators: [],
+        genres: [],
+        themes: [],
+        moods: [],
+      },
     ];
 
     this.versions = {
@@ -248,6 +277,17 @@ export class StubBackend {
           versionLabel: 'v1.0',
           status: 'DRAFT',
           validationState: 'NONE',
+          format: 'EPUB',
+          sourceUploadId: null,
+          createdAt: t,
+        },
+      ],
+      'book-approved': [
+        {
+          id: 'version-approved',
+          versionLabel: 'v1.0',
+          status: 'ACTIVE',
+          validationState: 'PASSED',
           format: 'EPUB',
           sourceUploadId: null,
           createdAt: t,
@@ -636,6 +676,31 @@ export class StubBackend {
         b.revision += 1;
         b.updatedAt = now();
         return this.ok(route, b);
+      }
+      if (
+        method === 'POST' &&
+        seg.length === 4 &&
+        ['publish', 'unpublish', 'archive'].includes(seg[3])
+      ) {
+        const b = this.books.find((x) => x.id === seg[2]);
+        if (!b) return this.err(route, 404, 'NOT_FOUND', 'Book not found');
+        if (seg[3] === 'publish') {
+          b.status = 'PUBLISHED';
+          b.publishedAt = now();
+          if (body.versionId) b.currentVersionId = String(body.versionId);
+        } else if (seg[3] === 'unpublish') {
+          b.status = 'UNPUBLISHED';
+        } else {
+          b.status = 'ARCHIVED';
+        }
+        b.revision += 1;
+        b.updatedAt = now();
+        return this.ok(route, {
+          bookId: b.id,
+          status: b.status,
+          currentVersionId: b.currentVersionId,
+          revision: b.revision,
+        });
       }
     }
 
