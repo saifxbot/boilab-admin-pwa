@@ -122,6 +122,7 @@ export class StubBackend {
   books: BookDetail[] = [];
   versions: Record<string, Version[]> = {};
   uploads: Record<string, Upload> = {};
+  validationJobs: Record<string, Record<string, unknown>> = {};
 
   constructor() {
     this.seed();
@@ -245,8 +246,8 @@ export class StubBackend {
         {
           id: 'version-1',
           versionLabel: 'v1.0',
-          status: 'PUBLISHED',
-          validationState: 'PASSED',
+          status: 'DRAFT',
+          validationState: 'NONE',
           format: 'EPUB',
           sourceUploadId: null,
           createdAt: t,
@@ -538,6 +539,43 @@ export class StubBackend {
         const v = list.find((x) => x.id === seg[4]);
         if (!v) return this.err(route, 404, 'NOT_FOUND', 'Version not found');
         return this.ok(route, { ...v, changelog: null, validationResults: [] });
+      }
+    }
+
+    // --- validation runs -----------------------------------------------------
+    if (resource === 'books' && seg[2] && seg[3] === 'validation-runs') {
+      const bookId = seg[2];
+      if (method === 'POST' && seg.length === 4) {
+        const jobId = this.id('job');
+        // Deterministic: the job completes immediately with a passing result,
+        // and the version flips to PASSED.
+        this.validationJobs[jobId] = {
+          jobId,
+          jobType: 'EPUB_VALIDATION',
+          status: 'SUCCEEDED',
+          resourceId: (body.versionId as string) ?? null,
+          results: [
+            {
+              validator: 'EPUBCheck',
+              status: 'PASSED',
+              severity: null,
+              message: null,
+              createdAt: now(),
+            },
+          ],
+          createdAt: now(),
+          completedAt: now(),
+        };
+        const version = (this.versions[bookId] ?? []).find(
+          (v) => v.id === body.versionId,
+        );
+        if (version) version.validationState = 'PASSED';
+        return this.ok(route, { jobId, status: 'SUCCEEDED' }, 202);
+      }
+      if (method === 'GET' && seg.length === 5) {
+        const job = this.validationJobs[seg[4]];
+        if (!job) return this.err(route, 404, 'NOT_FOUND', 'Job not found');
+        return this.ok(route, job);
       }
     }
 
