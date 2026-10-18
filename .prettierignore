@@ -1,0 +1,10 @@
+# Auto-generated — kept byte-identical to openapi-typescript output so the
+# SDK-drift CI check (gen:api + git diff) stays meaningful.
+src/lib/api/schema.ts
+openapi/
+
+# Build output
+.next/
+out/
+node_modules/
+package-lock.json
