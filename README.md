@@ -25,27 +25,27 @@ generated paths already include `/api/v1`). Run it locally on port 3000.
 
 ### Required env (`.env.local`)
 
-| Var | Meaning |
-| --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | Backend origin, e.g. `http://localhost:3000` |
-| `NEXT_PUBLIC_COGNITO_AUTHORITY` | `https://cognito-idp.<region>.amazonaws.com/<poolId>` |
-| `NEXT_PUBLIC_COGNITO_CLIENT_ID` | Cognito app client id |
-| `NEXT_PUBLIC_COGNITO_HOSTED_UI` | Hosted UI domain |
-| `NEXT_PUBLIC_REDIRECT_URI` | `http://localhost:3001/auth/callback` |
-| `NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI` | `http://localhost:3001` |
+| Var                                    | Meaning                                               |
+| -------------------------------------- | ----------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL`             | Backend origin, e.g. `http://localhost:3000`          |
+| `NEXT_PUBLIC_COGNITO_AUTHORITY`        | `https://cognito-idp.<region>.amazonaws.com/<poolId>` |
+| `NEXT_PUBLIC_COGNITO_CLIENT_ID`        | Cognito app client id                                 |
+| `NEXT_PUBLIC_COGNITO_HOSTED_UI`        | Hosted UI domain                                      |
+| `NEXT_PUBLIC_REDIRECT_URI`             | `http://localhost:3001/auth/callback`                 |
+| `NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI` | `http://localhost:3001`                               |
 
 > Register the redirect + logout URIs in the Cognito app client. Add Google /
 > Facebook as identity providers for social login.
 
 ## Scripts
 
-| Script | Does |
-| --- | --- |
-| `npm run dev` | Dev server on :3001 |
-| `npm run build` / `start` | Production build / serve |
-| `npm run lint` / `typecheck` | ESLint / `tsc --noEmit` |
-| `npm run gen:api` | Regenerate `src/lib/api/schema.ts` from `openapi/boilab-api.json` |
-| `npm run format` | Prettier |
+| Script                       | Does                                                              |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `npm run dev`                | Dev server on :3001                                               |
+| `npm run build` / `start`    | Production build / serve                                          |
+| `npm run lint` / `typecheck` | ESLint / `tsc --noEmit`                                           |
+| `npm run gen:api`            | Regenerate `src/lib/api/schema.ts` from `openapi/boilab-api.json` |
+| `npm run format`             | Prettier                                                          |
 
 When the backend contract changes, refresh `openapi/boilab-api.json` (from the
 backend's `/docs-json`) and run `npm run gen:api`.

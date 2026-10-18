@@ -1,10 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import {
-  AuthProvider as OidcAuthProvider,
-  useAuth,
-} from 'react-oidc-context';
+import { AuthProvider as OidcAuthProvider, useAuth } from 'react-oidc-context';
 import { setAccessTokenGetter } from '@/lib/api/client';
 import { oidcConfig } from './oidc-config';
 

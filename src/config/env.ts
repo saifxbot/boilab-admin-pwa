@@ -37,7 +37,6 @@ export const env = {
       'NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI',
       process.env.NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI,
     ),
-    scope:
-      process.env.NEXT_PUBLIC_COGNITO_SCOPE ?? 'openid email profile',
+    scope: process.env.NEXT_PUBLIC_COGNITO_SCOPE ?? 'openid email profile',
   },
 } as const;

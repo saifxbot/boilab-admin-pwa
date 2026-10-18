@@ -67,9 +67,7 @@ export function unwrap<T>(result: {
       status: result.response.status,
       code: body?.error?.code ?? 'UNKNOWN',
       message:
-        body?.error?.message ??
-        result.response.statusText ??
-        'Request failed',
+        body?.error?.message ?? result.response.statusText ?? 'Request failed',
       requestId: body?.error?.requestId,
     } satisfies ApiError;
   }

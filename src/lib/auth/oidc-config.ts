@@ -20,11 +20,7 @@ export const oidcConfig: AuthProviderProps = {
       : undefined,
   // Strip ?code&state from the URL after the redirect completes.
   onSigninCallback: () => {
-    window.history.replaceState(
-      {},
-      document.title,
-      window.location.pathname,
-    );
+    window.history.replaceState({}, document.title, window.location.pathname);
   },
 };
 
