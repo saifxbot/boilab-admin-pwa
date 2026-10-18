@@ -32,3 +32,24 @@ jobs:
           NEXT_PUBLIC_COGNITO_HOSTED_UI: https://example.invalid
           NEXT_PUBLIC_REDIRECT_URI: http://localhost:3001/auth/callback
           NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI: http://localhost:3001
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      # The Playwright web server (see playwright.config.ts) starts the app with
+      # its own test env; the backend API is stubbed and auth is injected.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
