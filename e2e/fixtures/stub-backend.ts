@@ -677,6 +677,17 @@ export class StubBackend {
         b.updatedAt = now();
         return this.ok(route, b);
       }
+      if (method === 'POST' && seg.length === 4 && seg[3] === 'assets') {
+        return this.ok(
+          route,
+          {
+            assetId: this.id('asset'),
+            role: String(body.role ?? 'COVER'),
+            isPrimary: true,
+          },
+          201,
+        );
+      }
       if (
         method === 'POST' &&
         seg.length === 4 &&
