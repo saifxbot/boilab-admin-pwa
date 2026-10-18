@@ -25,7 +25,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/languages', label: 'Languages', icon: LanguagesIcon },
-  { href: '/books', label: 'Books', icon: BookOpen, soon: true },
+  { href: '/books', label: 'Books', icon: BookOpen },
   { href: '/taxonomy', label: 'Taxonomy', icon: Tag, soon: true },
   { href: '/people', label: 'People', icon: Users, soon: true },
 ];
@@ -37,7 +37,8 @@ function Sidebar() {
       <div className="flex h-14 items-center px-6 font-semibold">Boilab</div>
       <nav className="space-y-1 px-3 py-2">
         {NAV.map((item) => {
-          const active = pathname === item.href;
+          const active =
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
           const base =
             'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium';
