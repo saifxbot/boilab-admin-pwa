@@ -14,7 +14,9 @@ export default function BookDetailPage({
   return (
     <Protected minimumRole="REVIEWER">
       <AppShell>
-        <Suspense fallback={<p className="text-sm text-neutral-500">Loading…</p>}>
+        <Suspense
+          fallback={<p className="text-sm text-neutral-500">Loading…</p>}
+        >
           <Resolver params={params} />
         </Suspense>
       </AppShell>
