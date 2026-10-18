@@ -26,8 +26,8 @@ const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/languages', label: 'Languages', icon: LanguagesIcon },
   { href: '/books', label: 'Books', icon: BookOpen },
-  { href: '/taxonomy', label: 'Taxonomy', icon: Tag, soon: true },
-  { href: '/people', label: 'People', icon: Users, soon: true },
+  { href: '/taxonomy', label: 'Taxonomy', icon: Tag },
+  { href: '/people', label: 'People', icon: Users },
 ];
 
 function Sidebar() {
