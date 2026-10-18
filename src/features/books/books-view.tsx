@@ -1,0 +1,185 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Table, TD, TH, THead, TR } from '@/components/ui/table';
+import {
+  BOOK_SORTS,
+  BOOK_STATUSES,
+  useBooks,
+  type BookSort,
+  type BookStatus,
+} from './use-books';
+
+const selectClass =
+  'h-9 rounded-md border border-neutral-300 bg-white px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400';
+
+export function BooksView() {
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState<BookStatus | ''>('');
+  const [sort, setSort] = useState<BookSort>('newest');
+  const [page, setPage] = useState(1);
+
+  const { data, isLoading, isError, error } = useBooks({
+    q,
+    status: status || undefined,
+    sort,
+    page,
+  });
+
+  const rows = data?.data ?? [];
+  const pageInfo = data?.page;
+
+  const resetToFirstPage = () => setPage(1);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold">Books</h1>
+        <p className="text-sm text-neutral-500">
+          Browse and manage the catalog. Select a book to view its details.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Input
+          placeholder="Search title or author…"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            resetToFirstPage();
+          }}
+          className="max-w-xs"
+        />
+        <select
+          className={selectClass}
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value as BookStatus | '');
+            resetToFirstPage();
+          }}
+        >
+          <option value="">All statuses</option>
+          {BOOK_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <select
+          className={selectClass}
+          value={sort}
+          onChange={(e) => {
+            setSort(e.target.value as BookSort);
+            resetToFirstPage();
+          }}
+        >
+          {BOOK_SORTS.map((s) => (
+            <option key={s} value={s}>
+              Sort: {s}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {isLoading ? (
+        <p className="text-sm text-neutral-500">Loading…</p>
+      ) : isError ? (
+        <p className="text-sm text-red-600">
+          Failed to load books
+          {(error as { status?: number }).status
+            ? ` (${(error as { status?: number }).status})`
+            : ''}
+          : {(error as { message?: string }).message ?? 'Unknown error'}
+        </p>
+      ) : (
+        <>
+          <Table>
+            <THead>
+              <TR>
+                <TH>Cover</TH>
+                <TH>Title</TH>
+                <TH>Authors</TH>
+                <TH className="text-right">Published</TH>
+              </TR>
+            </THead>
+            <tbody>
+              {rows.map((book) => (
+                <TR key={book.id}>
+                  <TD>
+                    {book.coverUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={book.coverUrl}
+                        alt=""
+                        className="h-12 w-8 rounded object-cover"
+                      />
+                    ) : (
+                      <div className="h-12 w-8 rounded bg-neutral-100" />
+                    )}
+                  </TD>
+                  <TD>
+                    <Link
+                      href={`/books/${book.id}`}
+                      className="font-medium text-neutral-900 hover:underline"
+                    >
+                      {book.title}
+                    </Link>
+                    {book.subtitle && (
+                      <p className="text-xs text-neutral-500">
+                        {book.subtitle}
+                      </p>
+                    )}
+                  </TD>
+                  <TD className="text-neutral-600">
+                    {book.authors.map((a) => a.name).join(', ') || '—'}
+                  </TD>
+                  <TD className="text-right text-neutral-500">
+                    {book.publishedAt
+                      ? new Date(book.publishedAt).toLocaleDateString()
+                      : '—'}
+                  </TD>
+                </TR>
+              ))}
+              {rows.length === 0 && (
+                <TR>
+                  <TD className="py-8 text-center text-neutral-500" colSpan={4}>
+                    No books match these filters.
+                  </TD>
+                </TR>
+              )}
+            </tbody>
+          </Table>
+
+          {pageInfo && (
+            <div className="flex items-center justify-between text-sm text-neutral-500">
+              <span>
+                Page {pageInfo.number} · {pageInfo.total} total
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!pageInfo.hasNext}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
