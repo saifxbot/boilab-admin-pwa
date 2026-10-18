@@ -11,6 +11,7 @@ import { BookStatusBadge } from './book-status-badge';
 import { VersionsSection } from './versions-section';
 import { WorkflowActions } from './workflow-actions';
 import { CoverSection } from './cover-section';
+import { PreviewSection } from './preview-section';
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -124,6 +125,8 @@ function Content({ book }: { book: BookDetail }) {
       <CoverSection bookId={book.id} />
 
       <VersionsSection bookId={book.id} />
+
+      <PreviewSection bookId={book.id} />
     </div>
   );
 }
