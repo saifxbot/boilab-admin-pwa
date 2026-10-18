@@ -36,6 +36,10 @@ export const test = base.extend<Fixtures>({
   // Every test gets the stubbed backend wired up automatically.
   page: async ({ page, backend }, use) => {
     await page.route('**/api/v1/**', (route) => backend.handle(route));
+    // Presigned storage uploads (PUT straight to the bucket) succeed with an ETag.
+    await page.route('https://storage.test/**', (route) =>
+      route.fulfill({ status: 200, headers: { etag: '"stub-etag"' } }),
+    );
     await use(page);
   },
 

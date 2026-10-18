@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { groupsFromUser, hasMinimumRole } from '@/lib/auth/rbac';
 import { useBook, type BookDetail } from './use-books';
 import { BookStatusBadge } from './book-status-badge';
+import { VersionsSection } from './versions-section';
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -116,6 +117,8 @@ function Content({ book }: { book: BookDetail }) {
           <Field label="Moods" value={<Chips items={book.moods} />} />
         </dl>
       </Card>
+
+      <VersionsSection bookId={book.id} />
     </div>
   );
 }
