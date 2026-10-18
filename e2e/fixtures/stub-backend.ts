@@ -89,6 +89,28 @@ interface BookDetail {
   moods: Ref[];
 }
 
+interface Version {
+  id: string;
+  versionLabel: string;
+  status: string;
+  validationState: string;
+  format: string;
+  sourceUploadId: string | null;
+  createdAt: string;
+}
+
+interface Upload {
+  id: string;
+  type: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  status: string;
+  checksumSha256: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export class StubBackend {
   private seq = 0;
   languages: Language[] = [];
@@ -98,6 +120,8 @@ export class StubBackend {
   authors: Person[] = [];
   translators: Person[] = [];
   books: BookDetail[] = [];
+  versions: Record<string, Version[]> = {};
+  uploads: Record<string, Upload> = {};
 
   constructor() {
     this.seed();
@@ -215,6 +239,20 @@ export class StubBackend {
         moods: [{ id: 'mood-uplifting', name: 'Uplifting', slug: 'uplifting' }],
       },
     ];
+
+    this.versions = {
+      'book-gitanjali': [
+        {
+          id: 'version-1',
+          versionLabel: 'v1.0',
+          status: 'PUBLISHED',
+          validationState: 'PASSED',
+          format: 'EPUB',
+          sourceUploadId: null,
+          createdAt: t,
+        },
+      ],
+    };
   }
 
   // --- helpers ---------------------------------------------------------------
@@ -294,6 +332,48 @@ export class StubBackend {
 
     if (seg[0] !== 'admin') return this.err(route, 404, 'NOT_FOUND', 'No stub');
     const resource = seg[1];
+
+    // --- uploads -------------------------------------------------------------
+    if (resource === 'uploads') {
+      if (method === 'POST' && seg.length === 2) {
+        const id = this.id('upload');
+        this.uploads[id] = {
+          id,
+          type: String(body.type ?? 'EPUB'),
+          fileName: String(body.fileName ?? ''),
+          contentType: String(body.contentType ?? ''),
+          sizeBytes: Number(body.sizeBytes ?? 0),
+          status: 'PENDING',
+          checksumSha256: (body.checksumSha256 as string) ?? null,
+          createdAt: now(),
+          updatedAt: now(),
+        };
+        return this.ok(
+          route,
+          {
+            uploadId: id,
+            url: `https://storage.test/upload/${id}`,
+            expiresAt: now(),
+          },
+          201,
+        );
+      }
+      if (method === 'GET' && seg.length === 3) {
+        const u = this.uploads[seg[2]];
+        if (!u) return this.err(route, 404, 'NOT_FOUND', 'Upload not found');
+        return this.ok(route, u);
+      }
+      if (method === 'POST' && seg.length === 4 && seg[3] === 'complete') {
+        const u = this.uploads[seg[2]];
+        if (u) u.status = 'READY';
+        return this.ok(route, { ok: true });
+      }
+      if (method === 'POST' && seg.length === 4 && seg[3] === 'abort') {
+        const u = this.uploads[seg[2]];
+        if (u) u.status = 'ABORTED';
+        return this.ok(route, { ok: true });
+      }
+    }
 
     // --- languages -----------------------------------------------------------
     if (resource === 'languages') {
@@ -422,6 +502,42 @@ export class StubBackend {
         item.archivedAt = item.isActive ? null : now();
         item.revision += 1;
         return this.ok(route, item);
+      }
+    }
+
+    // --- book versions -------------------------------------------------------
+    if (resource === 'books' && seg[2] && seg[3] === 'versions') {
+      const bookId = seg[2];
+      const list = (this.versions[bookId] ??= []);
+      if (method === 'GET' && seg.length === 4) {
+        return this.ok(route, list);
+      }
+      if (method === 'POST' && seg.length === 4) {
+        const version: Version = {
+          id: this.id('version'),
+          versionLabel: String(body.versionLabel ?? ''),
+          status: 'DRAFT',
+          validationState: 'NONE',
+          format: 'EPUB',
+          sourceUploadId: (body.sourceUploadId as string) ?? null,
+          createdAt: now(),
+        };
+        list.push(version);
+        return this.ok(
+          route,
+          {
+            id: version.id,
+            versionLabel: version.versionLabel,
+            status: version.status,
+            validationState: version.validationState,
+          },
+          201,
+        );
+      }
+      if (method === 'GET' && seg.length === 5) {
+        const v = list.find((x) => x.id === seg[4]);
+        if (!v) return this.err(route, 404, 'NOT_FOUND', 'Version not found');
+        return this.ok(route, { ...v, changelog: null, validationResults: [] });
       }
     }
 
