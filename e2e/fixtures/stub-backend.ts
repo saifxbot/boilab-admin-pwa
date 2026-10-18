@@ -123,6 +123,7 @@ export class StubBackend {
   versions: Record<string, Version[]> = {};
   uploads: Record<string, Upload> = {};
   validationJobs: Record<string, Record<string, unknown>> = {};
+  previewSettings: Record<string, Record<string, unknown>> = {};
 
   constructor() {
     this.seed();
@@ -617,6 +618,52 @@ export class StubBackend {
         if (!job) return this.err(route, 404, 'NOT_FOUND', 'Job not found');
         return this.ok(route, job);
       }
+    }
+
+    // --- preview settings ----------------------------------------------------
+    if (resource === 'books' && seg[2] && seg[3] === 'preview-settings') {
+      const bookId = seg[2];
+      const current = (this.previewSettings[bookId] ??= {
+        configured: false,
+        enabled: false,
+        mode: 'PERCENTAGE',
+        percentage: 10,
+        rangeStartLocator: null,
+        rangeEndLocator: null,
+        sampleFileId: null,
+        bookVersionId: null,
+        needsRevalidation: false,
+        lastValidatedAt: null,
+        revision: 1,
+      });
+      if (method === 'GET' && seg.length === 4) {
+        return this.ok(route, current);
+      }
+      if (method === 'PUT' && seg.length === 4) {
+        const next = {
+          ...current,
+          ...body,
+          configured: true,
+          revision: Number(current.revision) + 1,
+        };
+        this.previewSettings[bookId] = next;
+        return this.ok(route, next);
+      }
+    }
+
+    // --- preview link --------------------------------------------------------
+    if (
+      resource === 'books' &&
+      seg[2] &&
+      seg[3] === 'preview' &&
+      method === 'GET'
+    ) {
+      return this.ok(route, {
+        bookFileId: 'file-preview',
+        url: `https://storage.test/preview/${seg[2]}`,
+        expiresAt: now(),
+        delivery: 'CLOUDFRONT',
+      });
     }
 
     // --- books ---------------------------------------------------------------
