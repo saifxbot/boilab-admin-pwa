@@ -1,0 +1,550 @@
+import type { Route } from '@playwright/test';
+
+/**
+ * A tiny in-memory stand-in for the Boilab backend, served to the browser via
+ * Playwright's page.route. It mirrors the `{ data, meta }` success envelope and
+ * the `{ error: { code, message, requestId } }` error envelope, reflects writes
+ * back into its store (so react-query refetches show the change), and resets
+ * per test. It is deliberately permissive — it validates shape, not business
+ * rules — because the goal is to exercise the real UI, not re-test the API.
+ */
+
+const now = () => new Date().toISOString();
+
+function slugify(s: string) {
+  return s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+interface Language {
+  id: string;
+  code: string;
+  name: string;
+  nativeName: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  archivedAt: string | null;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Taxonomy {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  archivedAt: string | null;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Person {
+  id: string;
+  name: string;
+  sortName: string | null;
+  slug: string;
+  bio: string | null;
+  website: string | null;
+  isActive: boolean;
+  archivedAt: string | null;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Ref {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+interface BookDetail {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  sourceLanguageId: string;
+  readingLanguageId: string;
+  publisherId: string | null;
+  revision: number;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  originalTitle: string | null;
+  subtitle: string | null;
+  description: string;
+  originalPublicationDate: string | null;
+  currentVersionId: string | null;
+  authors: Ref[];
+  translators: Ref[];
+  genres: Ref[];
+  themes: Ref[];
+  moods: Ref[];
+}
+
+export class StubBackend {
+  private seq = 0;
+  languages: Language[] = [];
+  genres: Taxonomy[] = [];
+  themes: Taxonomy[] = [];
+  moods: Taxonomy[] = [];
+  authors: Person[] = [];
+  translators: Person[] = [];
+  books: BookDetail[] = [];
+
+  constructor() {
+    this.seed();
+  }
+
+  private id(prefix: string) {
+    this.seq += 1;
+    return `${prefix}-${this.seq}`;
+  }
+
+  private seed() {
+    const t = now();
+    this.languages = [
+      {
+        id: 'lang-bn',
+        code: 'bn',
+        name: 'Bengali',
+        nativeName: 'বাংলা',
+        displayOrder: 1,
+        isActive: true,
+        archivedAt: null,
+        revision: 1,
+        createdAt: t,
+        updatedAt: t,
+      },
+      {
+        id: 'lang-en',
+        code: 'en',
+        name: 'English',
+        nativeName: 'English',
+        displayOrder: 2,
+        isActive: true,
+        archivedAt: null,
+        revision: 1,
+        createdAt: t,
+        updatedAt: t,
+      },
+    ];
+
+    const tax = (id: string, name: string, order: number): Taxonomy => ({
+      id,
+      name,
+      slug: slugify(name),
+      description: null,
+      displayOrder: order,
+      isActive: true,
+      archivedAt: null,
+      revision: 1,
+      createdAt: t,
+      updatedAt: t,
+    });
+    this.genres = [
+      tax('genre-fiction', 'Fiction', 1),
+      tax('genre-history', 'History', 2),
+    ];
+    this.themes = [tax('theme-love', 'Love', 1), tax('theme-war', 'War', 2)];
+    this.moods = [
+      tax('mood-uplifting', 'Uplifting', 1),
+      tax('mood-dark', 'Dark', 2),
+    ];
+
+    const person = (id: string, name: string): Person => ({
+      id,
+      name,
+      sortName: null,
+      slug: slugify(name),
+      bio: null,
+      website: null,
+      isActive: true,
+      archivedAt: null,
+      revision: 1,
+      createdAt: t,
+      updatedAt: t,
+    });
+    this.authors = [
+      person('author-tagore', 'Rabindranath Tagore'),
+      person('author-nazrul', 'Kazi Nazrul Islam'),
+    ];
+    this.translators = [person('translator-radice', 'William Radice')];
+
+    this.books = [
+      {
+        id: 'book-gitanjali',
+        slug: 'gitanjali',
+        title: 'Gitanjali',
+        status: 'PUBLISHED',
+        sourceLanguageId: 'lang-bn',
+        readingLanguageId: 'lang-en',
+        publisherId: null,
+        revision: 1,
+        publishedAt: t,
+        createdAt: t,
+        updatedAt: t,
+        originalTitle: 'গীতাঞ্জলি',
+        subtitle: 'Song Offerings',
+        description: 'A collection of devotional poems.',
+        originalPublicationDate: '1910-01-01',
+        currentVersionId: null,
+        authors: [
+          {
+            id: 'author-tagore',
+            name: 'Rabindranath Tagore',
+            slug: 'rabindranath-tagore',
+          },
+        ],
+        translators: [
+          {
+            id: 'translator-radice',
+            name: 'William Radice',
+            slug: 'william-radice',
+          },
+        ],
+        genres: [{ id: 'genre-fiction', name: 'Fiction', slug: 'fiction' }],
+        themes: [{ id: 'theme-love', name: 'Love', slug: 'love' }],
+        moods: [{ id: 'mood-uplifting', name: 'Uplifting', slug: 'uplifting' }],
+      },
+    ];
+  }
+
+  // --- helpers ---------------------------------------------------------------
+
+  private ok(route: Route, data: unknown, status = 200) {
+    return route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify({ data, meta: {} }),
+    });
+  }
+
+  private err(route: Route, status: number, code: string, message: string) {
+    return route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: { code, message, requestId: 'test' } }),
+    });
+  }
+
+  private refs(
+    ids: string[],
+    pool: { id: string; name: string; slug: string }[],
+  ): Ref[] {
+    return ids
+      .map((id) => pool.find((p) => p.id === id))
+      .filter((p): p is Person | Taxonomy => !!p)
+      .map((p) => ({ id: p.id, name: p.name, slug: p.slug }));
+  }
+
+  private taxGroup(kind: string): Taxonomy[] | null {
+    if (kind === 'genres') return this.genres;
+    if (kind === 'themes') return this.themes;
+    if (kind === 'moods') return this.moods;
+    return null;
+  }
+
+  private personGroup(kind: string): Person[] | null {
+    if (kind === 'authors') return this.authors;
+    if (kind === 'translators') return this.translators;
+    return null;
+  }
+
+  // --- router ----------------------------------------------------------------
+
+  async handle(route: Route) {
+    const req = route.request();
+    const method = req.method();
+    const url = new URL(req.url());
+    const path = url.pathname.replace(/^\/api\/v1\//, '');
+    const seg = path.split('/');
+    const q = (url.searchParams.get('q') ?? '').toLowerCase();
+    const isActiveParam = url.searchParams.get('isActive');
+    let body: Record<string, unknown> = {};
+    if (method === 'POST' || method === 'PATCH') {
+      try {
+        body = (req.postDataJSON() as Record<string, unknown>) ?? {};
+      } catch {
+        body = {};
+      }
+    }
+
+    // admin/dashboard
+    if (method === 'GET' && path === 'admin/dashboard') {
+      return this.ok(route, {
+        generatedAt: now(),
+        books: { total: this.books.length, byStatus: { PUBLISHED: 1 } },
+        feedback: {
+          total: 3,
+          openQueue: 1,
+          byStatus: { RESOLVED: 1, REJECTED: 1 },
+        },
+        users: { total: 10, active: 9, suspended: 1, newLast7Days: 2 },
+        jobs: { total: 4, active: 1, failed: 0, byStatus: { DONE: 3 } },
+      });
+    }
+
+    if (seg[0] !== 'admin') return this.err(route, 404, 'NOT_FOUND', 'No stub');
+    const resource = seg[1];
+
+    // --- languages -----------------------------------------------------------
+    if (resource === 'languages') {
+      if (method === 'GET' && seg.length === 2) {
+        const rows = this.languages.filter(
+          (l) =>
+            !q ||
+            l.code.toLowerCase().includes(q) ||
+            l.name.toLowerCase().includes(q),
+        );
+        return this.ok(route, { data: rows, page: { total: rows.length } });
+      }
+      if (method === 'POST' && seg.length === 2) {
+        const lang: Language = {
+          id: this.id('lang'),
+          code: String(body.code ?? ''),
+          name: String(body.name ?? ''),
+          nativeName: (body.nativeName as string) ?? null,
+          displayOrder: Number(body.displayOrder ?? 0),
+          isActive: true,
+          archivedAt: null,
+          revision: 1,
+          createdAt: now(),
+          updatedAt: now(),
+        };
+        this.languages.push(lang);
+        return this.ok(route, lang, 201);
+      }
+      if (method === 'PATCH' && seg.length === 3) {
+        const l = this.languages.find((x) => x.id === seg[2]);
+        if (!l) return this.err(route, 404, 'NOT_FOUND', 'Language not found');
+        Object.assign(l, body, { revision: l.revision + 1, updatedAt: now() });
+        return this.ok(route, l);
+      }
+    }
+
+    // --- taxonomy ------------------------------------------------------------
+    const taxGroup = this.taxGroup(resource);
+    if (taxGroup) {
+      if (method === 'GET' && seg.length === 2) {
+        const rows = taxGroup.filter(
+          (x) =>
+            (isActiveParam == null ||
+              x.isActive === (isActiveParam === 'true')) &&
+            (!q || x.name.toLowerCase().includes(q)),
+        );
+        return this.ok(route, { data: rows, page: { total: rows.length } });
+      }
+      if (method === 'POST' && seg.length === 2) {
+        const item: Taxonomy = {
+          id: this.id(resource),
+          name: String(body.name ?? ''),
+          slug: slugify(String(body.name ?? '')),
+          description: (body.description as string) ?? null,
+          displayOrder: Number(body.displayOrder ?? 0),
+          isActive: true,
+          archivedAt: null,
+          revision: 1,
+          createdAt: now(),
+          updatedAt: now(),
+        };
+        taxGroup.push(item);
+        return this.ok(route, item, 201);
+      }
+      if (method === 'PATCH' && seg.length === 3) {
+        const item = taxGroup.find((x) => x.id === seg[2]);
+        if (!item) return this.err(route, 404, 'NOT_FOUND', 'Not found');
+        Object.assign(item, body, {
+          revision: item.revision + 1,
+          updatedAt: now(),
+        });
+        return this.ok(route, item);
+      }
+      if (method === 'POST' && seg.length === 4) {
+        const item = taxGroup.find((x) => x.id === seg[2]);
+        if (!item) return this.err(route, 404, 'NOT_FOUND', 'Not found');
+        item.isActive = seg[3] === 'restore';
+        item.archivedAt = item.isActive ? null : now();
+        item.revision += 1;
+        return this.ok(route, item);
+      }
+    }
+
+    // --- people --------------------------------------------------------------
+    const personGroup = this.personGroup(resource);
+    if (personGroup) {
+      if (method === 'GET' && seg.length === 2) {
+        const rows = personGroup.filter(
+          (x) =>
+            (isActiveParam == null ||
+              x.isActive === (isActiveParam === 'true')) &&
+            (!q || x.name.toLowerCase().includes(q)),
+        );
+        return this.ok(route, { data: rows, page: { total: rows.length } });
+      }
+      if (method === 'POST' && seg.length === 2) {
+        const item: Person = {
+          id: this.id(resource),
+          name: String(body.name ?? ''),
+          sortName: (body.sortName as string) ?? null,
+          slug: slugify(String(body.name ?? '')),
+          bio: (body.bio as string) ?? null,
+          website: (body.website as string) ?? null,
+          isActive: true,
+          archivedAt: null,
+          revision: 1,
+          createdAt: now(),
+          updatedAt: now(),
+        };
+        personGroup.push(item);
+        return this.ok(route, item, 201);
+      }
+      if (method === 'PATCH' && seg.length === 3) {
+        const item = personGroup.find((x) => x.id === seg[2]);
+        if (!item) return this.err(route, 404, 'NOT_FOUND', 'Not found');
+        Object.assign(item, body, {
+          revision: item.revision + 1,
+          updatedAt: now(),
+        });
+        return this.ok(route, item);
+      }
+      if (method === 'POST' && seg.length === 4) {
+        const item = personGroup.find((x) => x.id === seg[2]);
+        if (!item) return this.err(route, 404, 'NOT_FOUND', 'Not found');
+        item.isActive = seg[3] === 'restore';
+        item.archivedAt = item.isActive ? null : now();
+        item.revision += 1;
+        return this.ok(route, item);
+      }
+    }
+
+    // --- books ---------------------------------------------------------------
+    if (resource === 'books') {
+      if (method === 'GET' && seg.length === 2) {
+        const status = url.searchParams.get('status');
+        const rows = this.books.filter(
+          (b) =>
+            (!status || b.status === status) &&
+            (!q ||
+              b.title.toLowerCase().includes(q) ||
+              b.authors.some((a) => a.name.toLowerCase().includes(q))),
+        );
+        const summaries = rows.map((b) => ({
+          id: b.id,
+          slug: b.slug,
+          title: b.title,
+          subtitle: b.subtitle,
+          authors: b.authors,
+          coverUrl: null,
+          readingLanguageId: b.readingLanguageId,
+          publishedAt: b.publishedAt,
+        }));
+        return this.ok(route, {
+          data: summaries,
+          page: {
+            number: 1,
+            limit: 20,
+            total: summaries.length,
+            hasNext: false,
+          },
+        });
+      }
+      if (method === 'GET' && seg.length === 3) {
+        const b = this.books.find((x) => x.id === seg[2]);
+        if (!b) return this.err(route, 404, 'NOT_FOUND', 'Book not found');
+        return this.ok(route, b);
+      }
+      if (method === 'POST' && seg.length === 2) {
+        const book = this.buildBook(body);
+        this.books.push(book);
+        return this.ok(
+          route,
+          {
+            id: book.id,
+            slug: book.slug,
+            status: book.status,
+            revision: book.revision,
+          },
+          201,
+        );
+      }
+      if (method === 'PATCH' && seg.length === 3) {
+        const b = this.books.find((x) => x.id === seg[2]);
+        if (!b) return this.err(route, 404, 'NOT_FOUND', 'Book not found');
+        this.applyBook(b, body);
+        b.revision += 1;
+        b.updatedAt = now();
+        return this.ok(route, b);
+      }
+    }
+
+    return this.err(route, 404, 'NOT_FOUND', `No stub for ${method} ${path}`);
+  }
+
+  private buildBook(body: Record<string, unknown>): BookDetail {
+    const id = this.id('book');
+    const title = String(body.title ?? 'Untitled');
+    const book: BookDetail = {
+      id,
+      slug: slugify(title),
+      title,
+      status: 'DRAFT',
+      sourceLanguageId: String(body.sourceLanguageId ?? ''),
+      readingLanguageId: String(body.readingLanguageId ?? ''),
+      publisherId: (body.publisherId as string) ?? null,
+      revision: 1,
+      publishedAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+      originalTitle: (body.originalTitle as string) ?? null,
+      subtitle: (body.subtitle as string) ?? null,
+      description: String(body.description ?? ''),
+      originalPublicationDate: (body.originalPublicationDate as string) ?? null,
+      currentVersionId: null,
+      authors: this.refs((body.authorIds as string[]) ?? [], this.authors),
+      translators: this.refs(
+        (body.translatorIds as string[]) ?? [],
+        this.translators,
+      ),
+      genres: this.refs((body.genreIds as string[]) ?? [], this.genres),
+      themes: this.refs((body.themeIds as string[]) ?? [], this.themes),
+      moods: this.refs((body.moodIds as string[]) ?? [], this.moods),
+    };
+    return book;
+  }
+
+  private applyBook(b: BookDetail, body: Record<string, unknown>) {
+    if (body.title != null) b.title = String(body.title);
+    if (body.subtitle !== undefined)
+      b.subtitle = (body.subtitle as string) ?? null;
+    if (body.originalTitle !== undefined)
+      b.originalTitle = (body.originalTitle as string) ?? null;
+    if (body.description != null) b.description = String(body.description);
+    if (body.sourceLanguageId != null)
+      b.sourceLanguageId = String(body.sourceLanguageId);
+    if (body.readingLanguageId != null)
+      b.readingLanguageId = String(body.readingLanguageId);
+    if (body.originalPublicationDate !== undefined)
+      b.originalPublicationDate =
+        (body.originalPublicationDate as string) ?? null;
+    if (body.authorIds)
+      b.authors = this.refs(body.authorIds as string[], this.authors);
+    if (body.translatorIds)
+      b.translators = this.refs(
+        body.translatorIds as string[],
+        this.translators,
+      );
+    if (body.genreIds)
+      b.genres = this.refs(body.genreIds as string[], this.genres);
+    if (body.themeIds)
+      b.themes = this.refs(body.themeIds as string[], this.themes);
+    if (body.moodIds) b.moods = this.refs(body.moodIds as string[], this.moods);
+  }
+}
