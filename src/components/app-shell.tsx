@@ -9,6 +9,7 @@ import {
   Languages as LanguagesIcon,
   LayoutTemplate,
   MessageSquare,
+  ScrollText,
   Tag,
   UserCog,
   Users,
@@ -40,6 +41,7 @@ const NAV: NavItem[] = [
   { href: '/home', label: 'Home', icon: LayoutTemplate },
   { href: '/feedback', label: 'Feedback', icon: MessageSquare },
   { href: '/users', label: 'Users', icon: UserCog, minRole: 'ADMIN' },
+  { href: '/audit', label: 'Audit', icon: ScrollText, minRole: 'ADMIN' },
 ];
 
 function Sidebar() {
