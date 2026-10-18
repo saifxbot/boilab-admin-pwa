@@ -125,6 +125,7 @@ export class StubBackend {
   validationJobs: Record<string, Record<string, unknown>> = {};
   previewSettings: Record<string, Record<string, unknown>> = {};
   homeSections: Record<string, unknown>[] = [];
+  feedback: Record<string, unknown>[] = [];
 
   constructor() {
     this.seed();
@@ -317,6 +318,49 @@ export class StubBackend {
         books: [{ bookId: 'book-gitanjali', displayOrder: 1 }],
       },
     ];
+
+    this.feedback = [
+      {
+        id: 'feedback-1',
+        status: 'SUBMITTED',
+        bookId: 'book-gitanjali',
+        bookVersionId: 'version-1',
+        categoryId: 'TYPO',
+        userId: 'user-1',
+        selectedText: 'teh',
+        comment: 'Typo on page 3.',
+        submittedAt: t,
+        revision: 1,
+        locator: {},
+        suggestedCorrection: 'the',
+        resolutionNote: null,
+        fixedInVersionId: null,
+        resolvedAt: null,
+        updatedAt: t,
+        history: [],
+      },
+    ];
+  }
+
+  private feedbackSummary(f: Record<string, unknown>) {
+    const {
+      locator,
+      suggestedCorrection,
+      resolutionNote,
+      fixedInVersionId,
+      resolvedAt,
+      updatedAt,
+      history,
+      ...summary
+    } = f;
+    void locator;
+    void suggestedCorrection;
+    void resolutionNote;
+    void fixedInVersionId;
+    void resolvedAt;
+    void updatedAt;
+    void history;
+    return summary;
   }
 
   private sectionSummary(s: Record<string, unknown>) {
@@ -405,6 +449,58 @@ export class StubBackend {
 
     if (seg[0] !== 'admin') return this.err(route, 404, 'NOT_FOUND', 'No stub');
     const resource = seg[1];
+
+    // --- feedback categories -------------------------------------------------
+    if (resource === 'feedback-categories' && method === 'GET') {
+      return this.ok(route, {
+        data: [
+          {
+            code: 'TYPO',
+            label: 'Typo',
+            description: null,
+            displayOrder: 1,
+          },
+          {
+            code: 'FORMATTING',
+            label: 'Formatting',
+            description: null,
+            displayOrder: 2,
+          },
+        ],
+      });
+    }
+
+    // --- feedback ------------------------------------------------------------
+    if (resource === 'feedback') {
+      const status = url.searchParams.get('status');
+      if (method === 'GET' && seg.length === 2) {
+        const rows = this.feedback
+          .filter((f) => !status || f.status === status)
+          .map((f) => this.feedbackSummary(f));
+        return this.ok(route, { data: rows, page: { total: rows.length } });
+      }
+      if (seg.length === 3 && method === 'GET') {
+        const f = this.feedback.find((x) => x.id === seg[2]);
+        if (!f) return this.err(route, 404, 'NOT_FOUND', 'Not found');
+        return this.ok(route, f);
+      }
+      if (method === 'POST' && seg.length === 4) {
+        const f = this.feedback.find((x) => x.id === seg[2]);
+        if (!f) return this.err(route, 404, 'NOT_FOUND', 'Not found');
+        if (seg[3] === 'accept') f.status = 'ACCEPTED';
+        else if (seg[3] === 'reject') {
+          f.status = 'REJECTED';
+          f.resolutionNote = (body.reason as string) ?? null;
+        } else if (seg[3] === 'resolve') {
+          f.status = 'RESOLVED';
+          f.resolutionNote = (body.resolutionNote as string) ?? null;
+          f.resolvedAt = now();
+        }
+        f.revision = Number(f.revision) + 1;
+        f.updatedAt = now();
+        return this.ok(route, f);
+      }
+    }
 
     // --- home sections -------------------------------------------------------
     if (resource === 'home-sections') {

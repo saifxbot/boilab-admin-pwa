@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Languages as LanguagesIcon,
   LayoutTemplate,
+  MessageSquare,
   Tag,
   Users,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ const NAV: NavItem[] = [
   { href: '/taxonomy', label: 'Taxonomy', icon: Tag },
   { href: '/people', label: 'People', icon: Users },
   { href: '/home', label: 'Home', icon: LayoutTemplate },
+  { href: '/feedback', label: 'Feedback', icon: MessageSquare },
 ];
 
 function Sidebar() {
