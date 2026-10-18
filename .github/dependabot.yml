@@ -10,6 +10,12 @@ updates:
         update-types:
           - minor
           - patch
+    # Take majors deliberately, not reactively — they need review/testing.
+    # Security updates still come through regardless.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
