@@ -127,6 +127,7 @@ export class StubBackend {
   homeSections: Record<string, unknown>[] = [];
   feedback: Record<string, unknown>[] = [];
   users: Record<string, unknown>[] = [];
+  auditLogs: Record<string, unknown>[] = [];
 
   constructor() {
     this.seed();
@@ -362,6 +363,32 @@ export class StubBackend {
         identities: [],
       },
     ];
+
+    this.auditLogs = [
+      {
+        id: 'audit-1',
+        actorType: 'STAFF',
+        actorUserId: null,
+        actorStaffProfileId: 'staff-1',
+        action: 'book.publish',
+        resourceType: 'book',
+        resourceId: 'book-gitanjali',
+        outcome: 'SUCCESS',
+        requestId: 'req-1',
+        createdAt: t,
+        beforeData: { status: 'APPROVED' },
+        afterData: { status: 'PUBLISHED' },
+        metadata: { ip: '127.0.0.1' },
+      },
+    ];
+  }
+
+  private auditSummary(a: Record<string, unknown>) {
+    const { beforeData, afterData, metadata, ...summary } = a;
+    void beforeData;
+    void afterData;
+    void metadata;
+    return summary;
   }
 
   private userSummary(u: Record<string, unknown>) {
@@ -483,6 +510,28 @@ export class StubBackend {
 
     if (seg[0] !== 'admin') return this.err(route, 404, 'NOT_FOUND', 'No stub');
     const resource = seg[1];
+
+    // --- audit logs ----------------------------------------------------------
+    if (resource === 'audit-logs') {
+      const actorType = url.searchParams.get('actorType');
+      const action = (url.searchParams.get('action') ?? '').toLowerCase();
+      const resourceType = url.searchParams.get('resourceType');
+      if (method === 'GET' && seg.length === 2) {
+        const rows = this.auditLogs
+          .filter((a) => !actorType || a.actorType === actorType)
+          .filter(
+            (a) => !action || String(a.action).toLowerCase().includes(action),
+          )
+          .filter((a) => !resourceType || a.resourceType === resourceType)
+          .map((a) => this.auditSummary(a));
+        return this.ok(route, { data: rows, page: { total: rows.length } });
+      }
+      if (method === 'GET' && seg.length === 3) {
+        const a = this.auditLogs.find((x) => x.id === seg[2]);
+        if (!a) return this.err(route, 404, 'NOT_FOUND', 'Entry not found');
+        return this.ok(route, a);
+      }
+    }
 
     // --- users ---------------------------------------------------------------
     if (resource === 'users') {
