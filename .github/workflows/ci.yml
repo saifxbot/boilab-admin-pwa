@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          # Build-time public config (placeholders; real values set per env).
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:3000
+          NEXT_PUBLIC_COGNITO_AUTHORITY: https://example.invalid
+          NEXT_PUBLIC_COGNITO_CLIENT_ID: ci
+          NEXT_PUBLIC_COGNITO_HOSTED_UI: https://example.invalid
+          NEXT_PUBLIC_REDIRECT_URI: http://localhost:3001/auth/callback
+          NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI: http://localhost:3001
