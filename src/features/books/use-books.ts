@@ -1,12 +1,15 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { client, unwrap } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
 export type BookList = components['schemas']['BookListResponseDto'];
 export type BookSummary = components['schemas']['BookSummaryDto'];
 export type BookDetail = components['schemas']['BookDetailDto'];
+export type CreateBookInput = components['schemas']['CreateBookDto'];
+export type UpdateBookInput = components['schemas']['UpdateBookDto'];
+export type CreateBookResponse = components['schemas']['CreateBookResponseDto'];
 
 export const BOOK_STATUSES = [
   'DRAFT',
@@ -63,5 +66,40 @@ export function useBook(bookId: string) {
       return unwrap<BookDetail>(res);
     },
     enabled: !!bookId,
+  });
+}
+
+export function useCreateBook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateBookInput): Promise<CreateBookResponse> => {
+      const res = await client.POST('/api/v1/admin/books', { body });
+      return unwrap<CreateBookResponse>(res);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),
+  });
+}
+
+export function useUpdateBook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: {
+      bookId: string;
+      revision: number;
+      body: UpdateBookInput;
+    }): Promise<BookDetail> => {
+      const res = await client.PATCH('/api/v1/admin/books/{bookId}', {
+        params: { path: { bookId: vars.bookId } },
+        body: vars.body,
+        headers: { 'If-Match': `"${vars.revision}"` },
+      });
+      return unwrap<BookDetail>(res);
+    },
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: [...KEY, 'list'] });
+      void qc.invalidateQueries({
+        queryKey: [...KEY, 'detail', vars.bookId],
+      });
+    },
   });
 }

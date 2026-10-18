@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from 'react-oidc-context';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
+import { groupsFromUser, hasMinimumRole } from '@/lib/auth/rbac';
 import {
   BOOK_SORTS,
   BOOK_STATUSES,
@@ -17,6 +19,8 @@ const selectClass =
   'h-9 rounded-md border border-neutral-300 bg-white px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400';
 
 export function BooksView() {
+  const auth = useAuth();
+  const canEdit = hasMinimumRole(groupsFromUser(auth.user), 'EDITOR');
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<BookStatus | ''>('');
   const [sort, setSort] = useState<BookSort>('newest');
@@ -36,11 +40,18 @@ export function BooksView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Books</h1>
-        <p className="text-sm text-neutral-500">
-          Browse and manage the catalog. Select a book to view its details.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">Books</h1>
+          <p className="text-sm text-neutral-500">
+            Browse and manage the catalog. Select a book to view its details.
+          </p>
+        </div>
+        {canEdit && (
+          <Button asChild>
+            <Link href="/books/new">New book</Link>
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
