@@ -126,6 +126,7 @@ export class StubBackend {
   previewSettings: Record<string, Record<string, unknown>> = {};
   homeSections: Record<string, unknown>[] = [];
   feedback: Record<string, unknown>[] = [];
+  users: Record<string, unknown>[] = [];
 
   constructor() {
     this.seed();
@@ -340,6 +341,39 @@ export class StubBackend {
         history: [],
       },
     ];
+
+    this.users = [
+      {
+        id: 'user-1',
+        email: 'reader@example.com',
+        displayName: 'Reader One',
+        status: 'ACTIVE',
+        emailVerified: true,
+        lastSeenAt: t,
+        createdAt: t,
+        statusReason: null,
+        suspendedUntil: null,
+        adminNote: null,
+        onboardingCompletedAt: t,
+        preferencesConfiguredAt: t,
+        isStaff: false,
+        revision: 1,
+        updatedAt: t,
+        identities: [],
+      },
+    ];
+  }
+
+  private userSummary(u: Record<string, unknown>) {
+    return {
+      id: u.id,
+      email: u.email,
+      displayName: u.displayName,
+      status: u.status,
+      emailVerified: u.emailVerified,
+      lastSeenAt: u.lastSeenAt,
+      createdAt: u.createdAt,
+    };
   }
 
   private feedbackSummary(f: Record<string, unknown>) {
@@ -449,6 +483,48 @@ export class StubBackend {
 
     if (seg[0] !== 'admin') return this.err(route, 404, 'NOT_FOUND', 'No stub');
     const resource = seg[1];
+
+    // --- users ---------------------------------------------------------------
+    if (resource === 'users') {
+      const status = url.searchParams.get('status');
+      if (method === 'GET' && seg.length === 2) {
+        const rows = this.users
+          .filter((u) => !status || u.status === status)
+          .filter(
+            (u) =>
+              !q ||
+              String(u.email ?? '')
+                .toLowerCase()
+                .includes(q) ||
+              String(u.displayName ?? '')
+                .toLowerCase()
+                .includes(q),
+          )
+          .map((u) => this.userSummary(u));
+        return this.ok(route, { data: rows, page: { total: rows.length } });
+      }
+      if (seg.length === 3 && method === 'GET') {
+        const u = this.users.find((x) => x.id === seg[2]);
+        if (!u) return this.err(route, 404, 'NOT_FOUND', 'User not found');
+        return this.ok(route, u);
+      }
+      if (method === 'POST' && seg.length === 4) {
+        const u = this.users.find((x) => x.id === seg[2]);
+        if (!u) return this.err(route, 404, 'NOT_FOUND', 'User not found');
+        if (seg[3] === 'suspend') {
+          u.status = 'SUSPENDED';
+          u.statusReason = (body.reason as string) ?? null;
+          u.suspendedUntil = (body.suspendedUntil as string) ?? null;
+        } else if (seg[3] === 'unsuspend') {
+          u.status = 'ACTIVE';
+          u.statusReason = null;
+          u.suspendedUntil = null;
+        }
+        u.revision = Number(u.revision) + 1;
+        u.updatedAt = now();
+        return this.ok(route, u);
+      }
+    }
 
     // --- feedback categories -------------------------------------------------
     if (resource === 'feedback-categories' && method === 'GET') {

@@ -10,18 +10,25 @@ import {
   LayoutTemplate,
   MessageSquare,
   Tag,
+  UserCog,
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { cognitoLogoutUrl } from '@/lib/auth/oidc-config';
-import { groupsFromUser, highestRole } from '@/lib/auth/rbac';
+import {
+  groupsFromUser,
+  hasMinimumRole,
+  highestRole,
+  type StaffRole,
+} from '@/lib/auth/rbac';
 
 interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   soon?: boolean;
+  minRole?: StaffRole;
 }
 
 const NAV: NavItem[] = [
@@ -32,15 +39,21 @@ const NAV: NavItem[] = [
   { href: '/people', label: 'People', icon: Users },
   { href: '/home', label: 'Home', icon: LayoutTemplate },
   { href: '/feedback', label: 'Feedback', icon: MessageSquare },
+  { href: '/users', label: 'Users', icon: UserCog, minRole: 'ADMIN' },
 ];
 
 function Sidebar() {
   const pathname = usePathname();
+  const auth = useAuth();
+  const groups = groupsFromUser(auth.user);
+  const items = NAV.filter(
+    (item) => !item.minRole || hasMinimumRole(groups, item.minRole),
+  );
   return (
     <aside className="hidden w-56 shrink-0 border-r border-neutral-200 bg-white md:block">
       <div className="flex h-14 items-center px-6 font-semibold">Boilab</div>
       <nav className="space-y-1 px-3 py-2">
-        {NAV.map((item) => {
+        {items.map((item) => {
           const active =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
