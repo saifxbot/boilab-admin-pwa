@@ -54,9 +54,10 @@ backend's `/docs-json`) and run `npm run gen:api`.
 
 ```
 src/
-  app/            # routes: / (landing), /dashboard, /auth/callback
+  app/            # routes: / (landing), /dashboard, /languages, /books,
+                  #         /books/[bookId], /taxonomy, /people, /auth/callback
   components/     # ui/ (shadcn-style), app-shell, auth/Protected, providers
-  features/       # feature modules (dashboard, …)
+  features/       # feature modules: dashboard, languages, books, taxonomy, people
   lib/
     api/          # generated schema + openapi-fetch client (Bearer, idempotency, envelope unwrap)
     auth/         # OIDC config, provider, RBAC helpers
@@ -65,10 +66,30 @@ src/
 openapi/          # backend OpenAPI snapshot (source for the typed SDK)
 ```
 
+## Progress (updated 2026-10-18)
+
+Milestone **M1** is complete and **M2 (catalog management)** is underway. Every
+feature consumes the typed SDK, is guarded by RBAC (REVIEWER+ to read,
+EDITOR+ to write), and lands via a reviewed PR with CI (lint, typecheck,
+prettier, Vitest, and a production build) green before merge.
+
+| Item | Scope | Status |
+| ---- | ----- | ------ |
+| M1 | Auth shell (Cognito OIDC + PKCE), RBAC guard, dashboard (`GET /admin/dashboard`), typed SDK, CI | ✅ |
+| M2.1 | **Languages** — list, create, edit, archive/restore | ✅ |
+| M2.2 | **Books** — searchable/filterable list (status, sort, pagination) + read-only detail view | ✅ |
+| M2.3 | **Taxonomy** (genres/themes/moods) and **People** (authors/translators) — CRUD + archive/restore, tabbed views | ✅ |
+| M2.4 | **Book create/edit** — metadata form (languages, people, taxonomy associations) | 🔜 next |
+
+Patterns established so far: generic kind-parameterized hooks for the shared
+taxonomy and people endpoints, optimistic-safe mutations with `If-Match`
+revisions, dedicated idempotent archive/restore POSTs, and `Suspense`-wrapped
+dynamic routes for Next's Cache Components build.
+
 ## Roadmap (M1 → M6)
 
-1. **M1 (this scaffold)** — auth shell + RBAC guard + **dashboard** (`GET /admin/dashboard`), typed SDK, CI. ✅
-2. **M2** — catalog management: books, taxonomy, people, languages.
+1. **M1** — auth shell + RBAC guard + **dashboard**, typed SDK, CI. ✅
+2. **M2** — catalog management: languages ✅, books (list/detail) ✅, taxonomy ✅, people ✅, book create/edit 🔜.
 3. **M3** — publishing pipeline: EPUB upload → version → validate → publish/unpublish/archive, preview-settings.
 4. **M4** — home-section merchandising.
 5. **M5** — feedback moderation, users, audit logs.
