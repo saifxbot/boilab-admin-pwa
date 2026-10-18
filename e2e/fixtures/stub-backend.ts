@@ -124,6 +124,7 @@ export class StubBackend {
   uploads: Record<string, Upload> = {};
   validationJobs: Record<string, Record<string, unknown>> = {};
   previewSettings: Record<string, Record<string, unknown>> = {};
+  homeSections: Record<string, unknown>[] = [];
 
   constructor() {
     this.seed();
@@ -295,6 +296,36 @@ export class StubBackend {
         },
       ],
     };
+
+    this.homeSections = [
+      {
+        id: 'section-featured',
+        key: 'featured',
+        title: 'Featured',
+        type: 'FEATURED',
+        collectionId: null,
+        locale: 'en',
+        status: 'ACTIVE',
+        visibility: 'PUBLIC',
+        displayOrder: 1,
+        revision: 1,
+        createdAt: t,
+        updatedAt: t,
+        config: {},
+        activatedAt: t,
+        deactivatedAt: null,
+        books: [{ bookId: 'book-gitanjali', displayOrder: 1 }],
+      },
+    ];
+  }
+
+  private sectionSummary(s: Record<string, unknown>) {
+    const { config, books, activatedAt, deactivatedAt, ...summary } = s;
+    void config;
+    void books;
+    void activatedAt;
+    void deactivatedAt;
+    return summary;
   }
 
   // --- helpers ---------------------------------------------------------------
@@ -374,6 +405,61 @@ export class StubBackend {
 
     if (seg[0] !== 'admin') return this.err(route, 404, 'NOT_FOUND', 'No stub');
     const resource = seg[1];
+
+    // --- home sections -------------------------------------------------------
+    if (resource === 'home-sections') {
+      if (method === 'GET' && seg.length === 2) {
+        const rows = this.homeSections.map((s) => this.sectionSummary(s));
+        return this.ok(route, { data: rows, page: { total: rows.length } });
+      }
+      if (method === 'POST' && seg.length === 2) {
+        const section: Record<string, unknown> = {
+          id: this.id('section'),
+          key: String(body.key ?? ''),
+          title: String(body.title ?? ''),
+          type: String(body.type ?? 'CUSTOM'),
+          collectionId: (body.collectionId as string) ?? null,
+          locale: String(body.locale ?? 'en'),
+          status: String(body.status ?? 'ACTIVE'),
+          visibility: String(body.visibility ?? 'PUBLIC'),
+          displayOrder: Number(body.displayOrder ?? 0),
+          revision: 1,
+          createdAt: now(),
+          updatedAt: now(),
+          config: body.config ?? {},
+          activatedAt: null,
+          deactivatedAt: null,
+          books: [],
+        };
+        this.homeSections.push(section);
+        return this.ok(route, section, 201);
+      }
+      if (seg.length === 3) {
+        const section = this.homeSections.find((s) => s.id === seg[2]);
+        if (!section)
+          return this.err(route, 404, 'NOT_FOUND', 'Section not found');
+        if (method === 'GET') return this.ok(route, section);
+        if (method === 'PATCH') {
+          Object.assign(section, body, {
+            revision: Number(section.revision) + 1,
+            updatedAt: now(),
+          });
+          return this.ok(route, section);
+        }
+      }
+      if (method === 'PUT' && seg.length === 4 && seg[3] === 'books') {
+        const section = this.homeSections.find((s) => s.id === seg[2]);
+        if (!section)
+          return this.err(route, 404, 'NOT_FOUND', 'Section not found');
+        const bookIds = (body.bookIds as string[]) ?? [];
+        section.books = bookIds.map((bookId, i) => ({
+          bookId,
+          displayOrder: i + 1,
+        }));
+        section.revision = Number(section.revision) + 1;
+        return this.ok(route, section);
+      }
+    }
 
     // --- uploads -------------------------------------------------------------
     if (resource === 'uploads') {

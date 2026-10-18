@@ -7,6 +7,7 @@ import {
   BookOpen,
   LayoutDashboard,
   Languages as LanguagesIcon,
+  LayoutTemplate,
   Tag,
   Users,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ const NAV: NavItem[] = [
   { href: '/books', label: 'Books', icon: BookOpen },
   { href: '/taxonomy', label: 'Taxonomy', icon: Tag },
   { href: '/people', label: 'People', icon: Users },
+  { href: '/home', label: 'Home', icon: LayoutTemplate },
 ];
 
 function Sidebar() {
