@@ -435,11 +435,23 @@ export class StubBackend {
 
   // --- helpers ---------------------------------------------------------------
 
+  // Single payloads are enveloped as { data, meta } (dashboard, detail,
+  // create/update, bare arrays).
   private ok(route: Route, data: unknown, status = 200) {
     return route.fulfill({
       status,
       contentType: 'application/json',
       body: JSON.stringify({ data, meta: {} }),
+    });
+  }
+
+  // List/collection responses are the DTO itself ({ data: [...], page } or
+  // { data: [...] }) with no envelope — matching the real backend.
+  private okBody(route: Route, body: unknown, status = 200) {
+    return route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
     });
   }
 
@@ -524,7 +536,7 @@ export class StubBackend {
           )
           .filter((a) => !resourceType || a.resourceType === resourceType)
           .map((a) => this.auditSummary(a));
-        return this.ok(route, { data: rows, page: { total: rows.length } });
+        return this.okBody(route, { data: rows, page: { total: rows.length } });
       }
       if (method === 'GET' && seg.length === 3) {
         const a = this.auditLogs.find((x) => x.id === seg[2]);
@@ -550,7 +562,7 @@ export class StubBackend {
                 .includes(q),
           )
           .map((u) => this.userSummary(u));
-        return this.ok(route, { data: rows, page: { total: rows.length } });
+        return this.okBody(route, { data: rows, page: { total: rows.length } });
       }
       if (seg.length === 3 && method === 'GET') {
         const u = this.users.find((x) => x.id === seg[2]);
@@ -577,7 +589,7 @@ export class StubBackend {
 
     // --- feedback categories -------------------------------------------------
     if (resource === 'feedback-categories' && method === 'GET') {
-      return this.ok(route, {
+      return this.okBody(route, {
         data: [
           {
             code: 'TYPO',
@@ -602,7 +614,7 @@ export class StubBackend {
         const rows = this.feedback
           .filter((f) => !status || f.status === status)
           .map((f) => this.feedbackSummary(f));
-        return this.ok(route, { data: rows, page: { total: rows.length } });
+        return this.okBody(route, { data: rows, page: { total: rows.length } });
       }
       if (seg.length === 3 && method === 'GET') {
         const f = this.feedback.find((x) => x.id === seg[2]);
@@ -631,7 +643,7 @@ export class StubBackend {
     if (resource === 'home-sections') {
       if (method === 'GET' && seg.length === 2) {
         const rows = this.homeSections.map((s) => this.sectionSummary(s));
-        return this.ok(route, { data: rows, page: { total: rows.length } });
+        return this.okBody(route, { data: rows, page: { total: rows.length } });
       }
       if (method === 'POST' && seg.length === 2) {
         const section: Record<string, unknown> = {
@@ -733,7 +745,7 @@ export class StubBackend {
             l.code.toLowerCase().includes(q) ||
             l.name.toLowerCase().includes(q),
         );
-        return this.ok(route, { data: rows, page: { total: rows.length } });
+        return this.okBody(route, { data: rows, page: { total: rows.length } });
       }
       if (method === 'POST' && seg.length === 2) {
         const lang: Language = {
@@ -769,7 +781,7 @@ export class StubBackend {
               x.isActive === (isActiveParam === 'true')) &&
             (!q || x.name.toLowerCase().includes(q)),
         );
-        return this.ok(route, { data: rows, page: { total: rows.length } });
+        return this.okBody(route, { data: rows, page: { total: rows.length } });
       }
       if (method === 'POST' && seg.length === 2) {
         const item: Taxonomy = {
@@ -816,7 +828,7 @@ export class StubBackend {
               x.isActive === (isActiveParam === 'true')) &&
             (!q || x.name.toLowerCase().includes(q)),
         );
-        return this.ok(route, { data: rows, page: { total: rows.length } });
+        return this.okBody(route, { data: rows, page: { total: rows.length } });
       }
       if (method === 'POST' && seg.length === 2) {
         const item: Person = {
@@ -994,7 +1006,7 @@ export class StubBackend {
           readingLanguageId: b.readingLanguageId,
           publishedAt: b.publishedAt,
         }));
-        return this.ok(route, {
+        return this.okBody(route, {
           data: summaries,
           page: {
             number: 1,

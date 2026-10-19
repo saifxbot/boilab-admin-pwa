@@ -54,7 +54,14 @@ interface SuccessEnvelope<T> {
 
 /**
  * Unwrap an openapi-fetch result: throw a normalized ApiError on failure,
- * otherwise return the inner `data` payload.
+ * otherwise return the payload.
+ *
+ * The backend eny­velopes *single* payloads as `{ data, meta }` (dashboard,
+ * detail, create/update, and bare-array responses). List/collection endpoints
+ * are returned as the DTO itself — `{ data: [...], page }` or `{ data: [...] }`
+ * — with no `meta`. So we only strip the envelope when `meta` is present;
+ * otherwise the body already *is* the typed payload (and the generated types
+ * describe it directly).
  */
 export function unwrap<T>(result: {
   data?: unknown;
@@ -71,5 +78,9 @@ export function unwrap<T>(result: {
       requestId: body?.error?.requestId,
     } satisfies ApiError;
   }
-  return (result.data as SuccessEnvelope<T>).data;
+  const body = result.data;
+  if (body && typeof body === 'object' && 'meta' in body) {
+    return (body as SuccessEnvelope<T>).data;
+  }
+  return body as T;
 }
