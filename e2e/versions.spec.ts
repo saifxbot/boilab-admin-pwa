@@ -35,6 +35,20 @@ test.describe('book versions', () => {
     await expect(page.getByRole('cell', { name: 'v2.0' })).toBeVisible();
   });
 
+  test('an EDITOR attaches a version EPUB for reading', async ({
+    page,
+    loginAs,
+  }) => {
+    await loginAs('EDITOR');
+    await page.goto('/books/book-gitanjali');
+
+    const row = page.getByRole('row', { name: /v1\.0/ });
+    await expect(row).toBeVisible();
+    await row.getByRole('button', { name: 'Attach EPUB' }).click();
+
+    await expect(page.getByText('Attached for reading.')).toBeVisible();
+  });
+
   test('a REVIEWER cannot upload versions', async ({ page, loginAs }) => {
     await loginAs('REVIEWER');
     await page.goto('/books/book-gitanjali');
