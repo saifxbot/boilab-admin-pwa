@@ -44,6 +44,8 @@ generated paths already include `/api/v1`). Run it locally on port 3000.
 | `npm run dev`                | Dev server on :3001                                               |
 | `npm run build` / `start`    | Production build / serve                                          |
 | `npm run lint` / `typecheck` | ESLint / `tsc --noEmit`                                           |
+| `npm test`                   | Vitest unit tests                                                 |
+| `npm run test:e2e`           | Playwright e2e (real browser, stubbed backend + injected auth)    |
 | `npm run gen:api`            | Regenerate `src/lib/api/schema.ts` from `openapi/boilab-api.json` |
 | `npm run format`             | Prettier                                                          |
 
@@ -54,43 +56,66 @@ backend's `/docs-json`) and run `npm run gen:api`.
 
 ```
 src/
-  app/            # routes: / (landing), /dashboard, /languages, /books,
-                  #         /books/[bookId], /taxonomy, /people, /auth/callback
-  components/     # ui/ (shadcn-style), app-shell, auth/Protected, providers
-  features/       # feature modules: dashboard, languages, books, taxonomy, people
+  app/            # routes: /dashboard, /languages, /books (+ /new, /[bookId], /[bookId]/edit),
+                  #         /taxonomy, /people, /home, /feedback, /users, /audit,
+                  #         /offline, /auth/callback
+  components/     # ui/ (shadcn-style), app-shell, auth/Protected, pwa (SW + install), providers
+  features/       # dashboard, languages, books, taxonomy, people, home, feedback, users, audit, uploads
   lib/
     api/          # generated schema + openapi-fetch client (Bearer, idempotency, envelope unwrap)
     auth/         # OIDC config, provider, RBAC helpers
     query/        # TanStack Query provider
   config/         # typed env
+e2e/              # Playwright suite — stub backend + injected OIDC session (fixtures/)
+public/           # PWA icons + service worker (sw.js)
 openapi/          # backend OpenAPI snapshot (source for the typed SDK)
+DEPLOYMENT.md     # hosting options + build env + backend storage/CORS prerequisites
 ```
 
-## Progress (updated 2026-10-18)
+> **API envelope:** single payloads are `{ data, meta }` (dashboard, detail,
+> create/update); list/collection endpoints return the DTO itself
+> (`{ data: [...], page }` / `{ data: [...] }`) with no `meta`. `unwrap()` strips
+> the envelope only when `meta` is present. The backend also omits empty arrays
+> (e.g. `authors`) despite the schema marking them required — guard every
+> `.map` with `(x ?? [])`.
 
-Milestone **M1** is complete and **M2 (catalog management)** is underway. Every
-feature consumes the typed SDK, is guarded by RBAC (REVIEWER+ to read,
-EDITOR+ to write), and lands via a reviewed PR with CI (lint, typecheck,
-prettier, Vitest, and a production build) green before merge.
+## Progress (updated 2026-10-19)
 
-| Item | Scope | Status |
-| ---- | ----- | ------ |
-| M1 | Auth shell (Cognito OIDC + PKCE), RBAC guard, dashboard (`GET /admin/dashboard`), typed SDK, CI | ✅ |
-| M2.1 | **Languages** — list, create, edit, archive/restore | ✅ |
-| M2.2 | **Books** — searchable/filterable list (status, sort, pagination) + read-only detail view | ✅ |
-| M2.3 | **Taxonomy** (genres/themes/moods) and **People** (authors/translators) — CRUD + archive/restore, tabbed views | ✅ |
-| M2.4 | **Book create/edit** — metadata form (languages, people, taxonomy associations) | 🔜 next |
+**All feature milestones (M1–M6) are implemented.** Every feature consumes the
+typed SDK, is guarded by RBAC (REVIEWER+ read, EDITOR+ write, ADMIN for
+users/audit/publishing), and landed via a reviewed PR with CI — lint, typecheck,
+prettier, SDK-drift, **Vitest**, a production **build**, and the **Playwright
+e2e** suite — green before merge.
 
-Patterns established so far: generic kind-parameterized hooks for the shared
-taxonomy and people endpoints, optimistic-safe mutations with `If-Match`
-revisions, dedicated idempotent archive/restore POSTs, and `Suspense`-wrapped
-dynamic routes for Next's Cache Components build.
+| Item     | Scope                                                                                                               | Status                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| M1       | Auth shell (Cognito OIDC + PKCE), RBAC guard, dashboard, typed SDK, CI                                              | ✅                            |
+| M2.1–2.4 | **Catalog** — Languages, Books (list/detail/**create/edit**), Taxonomy, People                                      | ✅                            |
+| M3.1–3.5 | **Publishing** — EPUB upload → versions → validation (poll) → publish/unpublish/archive → covers → preview-settings | ✅                            |
+| M4       | **Home merchandising** — sections CRUD + ordered book lists                                                         | ✅                            |
+| M5.1–5.3 | **Moderation & ops** — feedback queue, users (suspend/unsuspend), audit logs                                        | ✅                            |
+| M6       | **PWA** — manifest, icons, service worker + offline shell, install button                                           | ✅                            |
+| —        | **Hosting** — AWS deploy (Amplify / OpenNext) + backend object storage                                              | ⛭ infra (see `DEPLOYMENT.md`) |
+
+Established patterns: generic kind-parameterized hooks (taxonomy/people),
+`If-Match` optimistic concurrency, idempotent archive/restore/workflow POSTs, a
+reusable 3-step upload helper (presign → PUT → complete), react-query
+`refetchInterval` polling for validation jobs, and `Suspense`-wrapped dynamic
+routes for Next's Cache Components build.
+
+### Verified live
+
+Smoke-tested against the real backend (2026-10-19): all sections render, and
+create/moderation writes persist. This surfaced bugs the stubbed e2e missed —
+the list-envelope shape and omitted-array guards — now fixed. **EPUB/cover
+upload is blocked at the backend** until object storage is provisioned
+(`S3_PRIVATE_BUCKET` + credentials); the PWA upload flow itself is correct.
 
 ## Roadmap (M1 → M6)
 
-1. **M1** — auth shell + RBAC guard + **dashboard**, typed SDK, CI. ✅
-2. **M2** — catalog management: languages ✅, books (list/detail) ✅, taxonomy ✅, people ✅, book create/edit 🔜.
-3. **M3** — publishing pipeline: EPUB upload → version → validate → publish/unpublish/archive, preview-settings.
-4. **M4** — home-section merchandising.
-5. **M5** — feedback moderation, users, audit logs.
-6. **M6** — PWA polish (service worker, icons, offline shell), hosting (S3 + CloudFront).
+1. **M1** — auth shell + RBAC guard + dashboard, typed SDK, CI. ✅
+2. **M2** — catalog: languages, books (list/detail/create/edit), taxonomy, people. ✅
+3. **M3** — publishing pipeline: upload → versions → validation → publish/unpublish/archive → covers → preview-settings. ✅
+4. **M4** — home-section merchandising. ✅
+5. **M5** — feedback moderation, users, audit logs. ✅
+6. **M6** — PWA (manifest/icons/service worker/offline) ✅; **hosting** pending an infra decision (`DEPLOYMENT.md`).
