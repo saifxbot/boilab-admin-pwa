@@ -6,6 +6,10 @@ test.describe('books', () => {
     await page.goto('/books');
 
     await expect(page.getByRole('heading', { name: 'Books' })).toBeVisible();
+    // A book with no authors still renders (the API omits the field).
+    await expect(
+      page.getByRole('link', { name: 'The Postmaster' }),
+    ).toBeVisible();
     await page.getByRole('link', { name: 'Gitanjali' }).click();
 
     await expect(page).toHaveURL(/\/books\/book-gitanjali$/);
@@ -18,6 +22,8 @@ test.describe('books', () => {
     await expect(
       page.getByText('A collection of devotional poems.'),
     ).toBeVisible();
+    // Language ids resolve to names (reading language is English).
+    await expect(page.getByText('English (en)')).toBeVisible();
     // The detail renders associations as <span> chips (the list uses <td>).
     await expect(
       page.locator('span').filter({ hasText: 'Rabindranath Tagore' }),

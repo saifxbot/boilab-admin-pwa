@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { groupsFromUser, hasMinimumRole } from '@/lib/auth/rbac';
+import { useLanguages } from '@/features/languages/use-languages';
 import { useBook, type BookDetail } from './use-books';
 import { BookStatusBadge } from './book-status-badge';
 import { VersionsSection } from './versions-section';
@@ -24,8 +25,9 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function Chips({ items }: { items: { id: string; name: string }[] }) {
-  if (items.length === 0) return <span className="text-neutral-400">—</span>;
+function Chips({ items }: { items?: { id: string; name: string }[] }) {
+  if (!items || items.length === 0)
+    return <span className="text-neutral-400">—</span>;
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((i) => (
@@ -47,6 +49,11 @@ function fmtDate(value: string | null | undefined) {
 function Content({ book }: { book: BookDetail }) {
   const auth = useAuth();
   const canEdit = hasMinimumRole(groupsFromUser(auth.user), 'EDITOR');
+  const { data: languages } = useLanguages({});
+  const languageName = (id: string) => {
+    const lang = (languages?.data ?? []).find((l) => l.id === id);
+    return lang ? `${lang.name} (${lang.code})` : id;
+  };
   return (
     <div className="space-y-6">
       <div>
@@ -87,8 +94,14 @@ function Content({ book }: { book: BookDetail }) {
             label="Slug"
             value={<span className="font-mono">{book.slug}</span>}
           />
-          <Field label="Reading language" value={book.readingLanguageId} />
-          <Field label="Source language" value={book.sourceLanguageId} />
+          <Field
+            label="Reading language"
+            value={languageName(book.readingLanguageId)}
+          />
+          <Field
+            label="Source language"
+            value={languageName(book.sourceLanguageId)}
+          />
           <Field label="Revision" value={book.revision} />
           <Field label="Published" value={fmtDate(book.publishedAt)} />
           <Field
