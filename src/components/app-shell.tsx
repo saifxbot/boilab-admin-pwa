@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { InstallButton } from '@/components/pwa';
 import { cn } from '@/lib/utils';
 import { cognitoLogoutUrl } from '@/lib/auth/oidc-config';
 import {
@@ -120,6 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {email}
                 {role ? ` · ${role}` : ''}
               </span>
+              <InstallButton />
               <Button variant="outline" size="sm" onClick={() => void logout()}>
                 Sign out
               </Button>
