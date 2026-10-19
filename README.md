@@ -91,15 +91,16 @@ e2e** suite — green before merge.
 | -------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | M1       | Auth shell (Cognito OIDC + PKCE), RBAC guard, dashboard, typed SDK, CI                                              | ✅                            |
 | M2.1–2.4 | **Catalog** — Languages, Books (list/detail/**create/edit**), Taxonomy, People                                      | ✅                            |
-| M3.1–3.5 | **Publishing** — EPUB upload → versions → validation (poll) → publish/unpublish/archive → covers → preview-settings | ✅                            |
+| M3.1–3.5 | **Publishing** — EPUB upload (SHA-256 checksum) → versions → validation (poll) → attach EPUB → publish/unpublish/archive → covers → preview-settings | ✅                            |
 | M4       | **Home merchandising** — sections CRUD + ordered book lists                                                         | ✅                            |
 | M5.1–5.3 | **Moderation & ops** — feedback queue, users (suspend/unsuspend), audit logs                                        | ✅                            |
 | M6       | **PWA** — manifest, icons, service worker + offline shell, install button                                           | ✅                            |
-| —        | **Hosting** — AWS deploy (Amplify / OpenNext) + backend object storage                                              | ⛭ infra (see `DEPLOYMENT.md`) |
+| —        | **Hosting** — AWS deploy (Amplify / OpenNext) + production object-storage/CDN                                        | ⛭ infra (see `DEPLOYMENT.md`) |
 
 Established patterns: generic kind-parameterized hooks (taxonomy/people),
 `If-Match` optimistic concurrency, idempotent archive/restore/workflow POSTs, a
-reusable 3-step upload helper (presign → PUT → complete), react-query
+reusable 3-step upload helper (presign → PUT → complete) that computes a
+browser-side **SHA-256** checksum via `crypto.subtle`, react-query
 `refetchInterval` polling for validation jobs, and `Suspense`-wrapped dynamic
 routes for Next's Cache Components build.
 
@@ -107,9 +108,15 @@ routes for Next's Cache Components build.
 
 Smoke-tested against the real backend (2026-10-19): all sections render, and
 create/moderation writes persist. This surfaced bugs the stubbed e2e missed —
-the list-envelope shape and omitted-array guards — now fixed. **EPUB/cover
-upload is blocked at the backend** until object storage is provisioned
-(`S3_PRIVATE_BUCKET` + credentials); the PWA upload flow itself is correct.
+the list-envelope shape and omitted-array guards — now fixed.
+
+The **full content pipeline now works end-to-end** against real object storage:
+a book was uploaded (3-step presigned PUT with a browser-computed **SHA-256
+checksum**), validated (ClamAV + EPUBCheck), its **EPUB asset attached**,
+published, and served through the preview link from S3. The books list also
+gained a **status column** and a per-row **archive** action (ADMIN). The only
+remaining gap is **hosting** (see `DEPLOYMENT.md`) and production
+object-storage/CDN provisioning.
 
 ## Roadmap (M1 → M6)
 
