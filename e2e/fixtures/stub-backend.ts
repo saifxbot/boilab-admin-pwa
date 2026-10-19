@@ -998,6 +998,7 @@ export class StubBackend {
           subtitle: b.subtitle,
           // The real API omits authors on summaries that have none.
           authors: b.authors.length ? b.authors : undefined,
+          status: b.status,
           coverUrl: null,
           readingLanguageId: b.readingLanguageId,
           publishedAt: b.publishedAt,

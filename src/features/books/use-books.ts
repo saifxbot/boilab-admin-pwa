@@ -150,3 +150,29 @@ export function useArchiveBook(bookId: string) {
     archive: (reason?: string) => m.mutateAsync(reason ? { reason } : {}),
   };
 }
+
+/** Archive any book by id — for list rows, where the book isn't fixed. */
+export function useArchiveBookById() {
+  const qc = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (vars: {
+      bookId: string;
+      reason?: string;
+    }): Promise<WorkflowResponse> => {
+      const res = await client.POST('/api/v1/admin/books/{bookId}/archive', {
+        params: { path: { bookId: vars.bookId } },
+        body: vars.reason ? { reason: vars.reason } : {},
+      });
+      return unwrap<WorkflowResponse>(res);
+    },
+    onSuccess: (_d, vars) => {
+      void qc.invalidateQueries({ queryKey: [...KEY, 'list'] });
+      void qc.invalidateQueries({ queryKey: [...KEY, 'detail', vars.bookId] });
+    },
+  });
+  return {
+    ...mutation,
+    archive: (bookId: string, reason?: string) =>
+      mutation.mutateAsync({ bookId, reason }),
+  };
+}
