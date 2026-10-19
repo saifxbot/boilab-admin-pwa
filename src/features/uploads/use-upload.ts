@@ -11,6 +11,17 @@ export interface UploadResult {
   uploadId: string;
 }
 
+/** Hex SHA-256 of the file — the backend requires it to attach an asset. */
+async function sha256Hex(file: File): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    await file.arrayBuffer(),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 /**
  * Performs the three-step upload the backend expects:
  *   1. POST /admin/uploads         → presigned URL + uploadId
@@ -26,6 +37,7 @@ export function useUploadFile() {
       type: UploadType;
     }): Promise<UploadResult> => {
       const { file, type } = vars;
+      const checksumSha256 = await sha256Hex(file);
 
       const created = await client.POST('/api/v1/admin/uploads', {
         body: {
@@ -33,6 +45,7 @@ export function useUploadFile() {
           fileName: file.name,
           contentType: file.type || 'application/octet-stream',
           sizeBytes: file.size,
+          checksumSha256,
         },
       });
       const { uploadId, url } = unwrap<CreateUploadResponse>(created);
@@ -53,7 +66,7 @@ export function useUploadFile() {
 
       await client.POST('/api/v1/admin/uploads/{uploadId}/complete', {
         params: { path: { uploadId } },
-        body: etag ? { etag } : {},
+        body: { checksumSha256, ...(etag ? { etag } : {}) },
       });
 
       return { uploadId };

@@ -278,7 +278,7 @@ export class StubBackend {
           status: 'DRAFT',
           validationState: 'NONE',
           format: 'EPUB',
-          sourceUploadId: null,
+          sourceUploadId: 'upload-seed',
           createdAt: t,
         },
       ],
