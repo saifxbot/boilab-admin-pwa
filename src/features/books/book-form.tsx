@@ -56,11 +56,11 @@ export function BookForm({ book }: { book?: BookDetail }) {
           sourceLanguageId: book.sourceLanguageId,
           readingLanguageId: book.readingLanguageId,
           originalPublicationDate: toDateInput(book.originalPublicationDate),
-          authorIds: book.authors.map((a) => a.id),
-          translatorIds: book.translators.map((t) => t.id),
-          genreIds: book.genres.map((g) => g.id),
-          themeIds: book.themes.map((t) => t.id),
-          moodIds: book.moods.map((m) => m.id),
+          authorIds: (book.authors ?? []).map((a) => a.id),
+          translatorIds: (book.translators ?? []).map((t) => t.id),
+          genreIds: (book.genres ?? []).map((g) => g.id),
+          themeIds: (book.themes ?? []).map((t) => t.id),
+          moodIds: (book.moods ?? []).map((m) => m.id),
         }
       : {
           title: '',

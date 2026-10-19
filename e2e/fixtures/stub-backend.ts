@@ -261,13 +261,8 @@ export class StubBackend {
         description: 'A short story awaiting publication.',
         originalPublicationDate: null,
         currentVersionId: 'version-approved',
-        authors: [
-          {
-            id: 'author-tagore',
-            name: 'Rabindranath Tagore',
-            slug: 'rabindranath-tagore',
-          },
-        ],
+        // No authors — exercises the summary guard (real API omits the field).
+        authors: [],
         translators: [],
         genres: [],
         themes: [],
@@ -1001,7 +996,8 @@ export class StubBackend {
           slug: b.slug,
           title: b.title,
           subtitle: b.subtitle,
-          authors: b.authors,
+          // The real API omits authors on summaries that have none.
+          authors: b.authors.length ? b.authors : undefined,
           coverUrl: null,
           readingLanguageId: b.readingLanguageId,
           publishedAt: b.publishedAt,

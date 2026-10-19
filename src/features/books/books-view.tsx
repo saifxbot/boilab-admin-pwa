@@ -145,7 +145,7 @@ export function BooksView() {
                     )}
                   </TD>
                   <TD className="text-neutral-600">
-                    {book.authors.map((a) => a.name).join(', ') || '—'}
+                    {(book.authors ?? []).map((a) => a.name).join(', ') || '—'}
                   </TD>
                   <TD className="text-right text-neutral-500">
                     {book.publishedAt
