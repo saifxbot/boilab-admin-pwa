@@ -10,17 +10,28 @@ import { groupsFromUser, hasMinimumRole } from '@/lib/auth/rbac';
 import {
   BOOK_SORTS,
   BOOK_STATUSES,
+  useArchiveBookById,
   useBooks,
   type BookSort,
   type BookStatus,
+  type BookSummary,
 } from './use-books';
+import { BookStatusBadge } from './book-status-badge';
 
 const selectClass =
   'h-9 rounded-md border border-neutral-300 bg-white px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400';
 
+// The admin list summary carries `status`, but the generated type is the
+// catalog BookSummaryDto (a backend DTO name collision) which omits it.
+const statusOf = (book: BookSummary) =>
+  (book as { status?: string }).status ?? '';
+
 export function BooksView() {
   const auth = useAuth();
-  const canEdit = hasMinimumRole(groupsFromUser(auth.user), 'EDITOR');
+  const groups = groupsFromUser(auth.user);
+  const canEdit = hasMinimumRole(groups, 'EDITOR');
+  const isAdmin = hasMinimumRole(groups, 'ADMIN');
+  const archive = useArchiveBookById();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<BookStatus | ''>('');
   const [sort, setSort] = useState<BookSort>('newest');
@@ -113,7 +124,9 @@ export function BooksView() {
                 <TH>Cover</TH>
                 <TH>Title</TH>
                 <TH>Authors</TH>
+                <TH>Status</TH>
                 <TH className="text-right">Published</TH>
+                {isAdmin && <TH className="text-right">Actions</TH>}
               </TR>
             </THead>
             <tbody>
@@ -147,11 +160,47 @@ export function BooksView() {
                   <TD className="text-neutral-600">
                     {(book.authors ?? []).map((a) => a.name).join(', ') || '—'}
                   </TD>
+                  <TD>
+                    {statusOf(book) ? (
+                      <BookStatusBadge status={statusOf(book)} />
+                    ) : (
+                      '—'
+                    )}
+                  </TD>
                   <TD className="text-right text-neutral-500">
                     {book.publishedAt
                       ? new Date(book.publishedAt).toLocaleDateString()
                       : '—'}
                   </TD>
+                  {isAdmin && (
+                    <TD className="text-right">
+                      {statusOf(book) !== 'ARCHIVED' ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={archive.isPending}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Archive “${book.title}”? It will be removed from the active catalog.`,
+                              )
+                            ) {
+                              void archive.archive(
+                                book.id,
+                                'Archived from list',
+                              );
+                            }
+                          }}
+                        >
+                          Archive
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-neutral-400">
+                          archived
+                        </span>
+                      )}
+                    </TD>
+                  )}
                 </TR>
               ))}
               {rows.length === 0 && (

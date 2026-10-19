@@ -1,6 +1,23 @@
 import { test, expect } from './fixtures/test';
 
 test.describe('books', () => {
+  test('an ADMIN sees status and archives a book from the list', async ({
+    page,
+    loginAs,
+  }) => {
+    await loginAs('ADMIN');
+    await page.goto('/books');
+
+    const row = page.getByRole('row', { name: /Gitanjali/ });
+    await expect(row.getByText('Published')).toBeVisible();
+
+    page.once('dialog', (d) => d.accept());
+    await row.getByRole('button', { name: 'Archive' }).click();
+
+    // Status badge flips to Archived (and the row action becomes a label).
+    await expect(row.getByText('Archived', { exact: true })).toBeVisible();
+  });
+
   test('lists books and opens a detail view', async ({ page, loginAs }) => {
     await loginAs('EDITOR');
     await page.goto('/books');
