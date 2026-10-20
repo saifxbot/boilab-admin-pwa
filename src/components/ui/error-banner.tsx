@@ -18,13 +18,17 @@ const ERROR_MESSAGES: Record<string, string> = {
   FORBIDDEN: "You don't have permission to do this.",
   INSUFFICIENT_ROLE: "You don't have the required role for this action.",
   NOT_FOUND: 'The requested item was not found.',
-  CONFLICT: 'This change conflicts with the current version. Reload and try again.',
-  STALE_RESOURCE_VERSION: 'This item was updated by someone else. Reload and try again.',
+  CONFLICT:
+    'This change conflicts with the current version. Reload and try again.',
+  STALE_RESOURCE_VERSION:
+    'This item was updated by someone else. Reload and try again.',
   PRECONDITION_REQUIRED: 'A required condition is missing. Please try again.',
   PAYLOAD_TOO_LARGE: 'The file is too large. Please upload a smaller file.',
-  VALIDATION_FAILED: 'Validation failed. Please correct the errors and try again.',
+  VALIDATION_FAILED:
+    'Validation failed. Please correct the errors and try again.',
   RATE_LIMITED: 'Too many requests. Please wait a moment and try again.',
-  SERVICE_UNAVAILABLE: 'The service is temporarily unavailable. Please try again later.',
+  SERVICE_UNAVAILABLE:
+    'The service is temporarily unavailable. Please try again later.',
   INTERNAL_ERROR: 'Something went wrong on our end. Please try again later.',
   UNKNOWN: 'An unexpected error occurred.',
 };
@@ -35,7 +39,9 @@ const ERROR_MESSAGES: Record<string, string> = {
 export function getErrorMessage(error: unknown): string {
   const apiError = error as ApiError | undefined;
   if (!apiError) return ERROR_MESSAGES.UNKNOWN;
-  return ERROR_MESSAGES[apiError.code] ?? apiError.message ?? ERROR_MESSAGES.UNKNOWN;
+  return (
+    ERROR_MESSAGES[apiError.code] ?? apiError.message ?? ERROR_MESSAGES.UNKNOWN
+  );
 }
 
 /**
@@ -86,7 +92,8 @@ export function ErrorBanner({
         </div>
         <div className="ml-3">
           <h3 className="text-sm font-medium text-red-900">
-            {apiError?.code === 'CONFLICT' || apiError?.code === 'STALE_RESOURCE_VERSION'
+            {apiError?.code === 'CONFLICT' ||
+            apiError?.code === 'STALE_RESOURCE_VERSION'
               ? 'Conflict'
               : apiError?.status === 403
                 ? 'Forbidden'
@@ -118,7 +125,8 @@ export function ErrorBanner({
             className="text-neutral-900 bg-neutral-100 hover:bg-neutral-200"
           >
             <RefreshCw className="h-4 w-4 mr-1" />
-            {apiError?.code === 'CONFLICT' || apiError?.code === 'STALE_RESOURCE_VERSION'
+            {apiError?.code === 'CONFLICT' ||
+            apiError?.code === 'STALE_RESOURCE_VERSION'
               ? 'Reload'
               : 'Retry'}
           </Button>

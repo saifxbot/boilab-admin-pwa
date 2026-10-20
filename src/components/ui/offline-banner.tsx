@@ -15,7 +15,9 @@ export function OfflineBanner({ className }: { className?: string }) {
       )}
     >
       <WifiOff className="h-3 w-3" />
-      <span>You appear to be offline. Changes will sync when you reconnect.</span>
+      <span>
+        You appear to be offline. Changes will sync when you reconnect.
+      </span>
     </div>
   );
 }

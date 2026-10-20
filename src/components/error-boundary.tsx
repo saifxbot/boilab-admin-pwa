@@ -34,10 +34,18 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error) {
       const { fallback } = this.props;
-      const defaultFallback = ({ error, reset }: { error: Error; reset: () => void }) => (
+      const defaultFallback = ({
+        error,
+        reset,
+      }: {
+        error: Error;
+        reset: () => void;
+      }) => (
         <div className="flex min-h-screen flex-col items-center justify-center p-8 text-center">
           <div className="rounded-lg border border-red-200 bg-red-50 p-6 max-w-md">
-            <h2 className="text-lg font-semibold text-red-900">Something went wrong</h2>
+            <h2 className="text-lg font-semibold text-red-900">
+              Something went wrong
+            </h2>
             <p className="mt-2 text-sm text-red-700">{error.message}</p>
             <button
               onClick={reset}
@@ -58,6 +66,12 @@ export class ErrorBoundary extends Component<Props, State> {
 /**
  * Convenience wrapper that always renders children unless an error occurs.
  */
-export function withErrorBoundary({ children, fallback }: { children: ReactNode; fallback?: Props['fallback'] }) {
+export function withErrorBoundary({
+  children,
+  fallback,
+}: {
+  children: ReactNode;
+  fallback?: Props['fallback'];
+}) {
   return <ErrorBoundary fallback={fallback}>{children}</ErrorBoundary>;
 }

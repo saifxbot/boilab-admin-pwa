@@ -24,7 +24,10 @@ function TokenBridge({ children }: { children: React.ReactNode }) {
       }
     };
     if (typeof window !== 'undefined') {
-      window.addEventListener('boilab:auth-error', onAuthError as EventListener);
+      window.addEventListener(
+        'boilab:auth-error',
+        onAuthError as EventListener,
+      );
       return () => {
         window.removeEventListener(
           'boilab:auth-error',
