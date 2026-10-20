@@ -109,8 +109,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const role = highestRole(groupsFromUser(auth.user));
 
   const logout = async () => {
-    await auth.removeUser();
-    window.location.href = cognitoLogoutUrl();
+    try {
+      await auth.removeUser();
+    } catch (e) {
+      console.error('[logout] removeUser failed:', e);
+    }
+    // Mark that we just signed out, so when Cognito redirects back to the
+    // post-logout redirect URI, the app shows a signed-out page instead of
+    // auto-re-signing-in via the Protected guard.
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem('boilab:just-signed-out', 'true');
+    }
+    try {
+      window.location.href = cognitoLogoutUrl();
+    } catch (e) {
+      console.error('[logout] redirect to Cognito logout failed:', e);
+    }
   };
 
   return (
