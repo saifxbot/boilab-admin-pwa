@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useBook } from './use-books';
-import { BookForm } from './book-form';
+import { BookForm } from './client-book-form';
 
 export function BookEditView({ bookId }: { bookId: string }) {
   const { data, isLoading, isError, error } = useBook(bookId);
