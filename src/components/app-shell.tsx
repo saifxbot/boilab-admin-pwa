@@ -16,6 +16,9 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InstallButton } from '@/components/pwa';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { OfflineBanner } from '@/components/ui/offline-banner';
+import { useNetworkStatus } from '@/lib/hooks/use-network-status';
 import { cn } from '@/lib/utils';
 import { cognitoLogoutUrl } from '@/lib/auth/oidc-config';
 import {
@@ -98,6 +101,7 @@ function Sidebar() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
+  const { isOnline } = useNetworkStatus();
   const email =
     (auth.user?.profile.email as string | undefined) ??
     (auth.user?.profile['cognito:username'] as string | undefined) ??
@@ -128,7 +132,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="min-w-0 flex-1 px-6 py-8">{children}</main>
+        <main className="min-w-0 flex-1 px-6 py-8">
+          {!isOnline && <OfflineBanner />}
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </main>
       </div>
     </div>
   );
