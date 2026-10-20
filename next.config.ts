@@ -38,6 +38,25 @@ const withBundleAnalyzerConfig = withBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 });
 
+// Build CSP dynamically: dev needs unsafe-eval for React HMR debugging;
+// Cognito OIDC metadata + Hosted UI must be allowed in connect-src.
+const isDev = process.env.NODE_ENV === 'development';
+const cognitoConnectSrc = [
+  "'self'",
+  'http://localhost:3000',
+  'https://localhost:3000',
+  'ws:',
+  'wss:',
+  // Cognito OIDC metadata + token endpoints
+  'https://cognito-idp.ap-south-1.amazonaws.com',
+  // Cognito Hosted UI (login/authorize/logout)
+  'https://boilab-dev-auth.auth.ap-south-1.amazoncognito.com',
+].join(' ');
+
+const scriptSrc = isDev
+  ? ["'self'", "'unsafe-inline'", "'unsafe-eval'"]
+  : ["'self'", "'unsafe-inline'"];
+
 const nextConfigWithHeaders: NextConfig = {
   ...nextConfig,
   async headers() {
@@ -49,11 +68,11 @@ const nextConfigWithHeaders: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline'",
+              `script-src ${scriptSrc.join(' ')}`,
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https:",
               "font-src 'self'",
-              "connect-src 'self' http://localhost:3000 https://localhost:3000 ws: wss:",
+              `connect-src ${cognitoConnectSrc}`,
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",
