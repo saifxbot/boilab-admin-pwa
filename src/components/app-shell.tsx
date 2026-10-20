@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from 'react-oidc-context';
 import {
   BookOpen,
@@ -20,7 +20,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { OfflineBanner } from '@/components/ui/offline-banner';
 import { useNetworkStatus } from '@/lib/hooks/use-network-status';
 import { cn } from '@/lib/utils';
-import { cognitoLogoutUrl } from '@/lib/auth/oidc-config';
+import { env } from '@/config/env';
 import {
   groupsFromUser,
   hasMinimumRole,
@@ -101,6 +101,7 @@ function Sidebar() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
+  const router = useRouter();
   const { isOnline } = useNetworkStatus();
   const email =
     (auth.user?.profile.email as string | undefined) ??
@@ -108,9 +109,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     'staff';
   const role = highestRole(groupsFromUser(auth.user));
 
-  const logout = async () => {
-    await auth.removeUser();
-    window.location.href = cognitoLogoutUrl();
+  const logout = () => {
+    if (typeof window !== 'undefined') {
+      // Clear the OIDC session directly from sessionStorage. This is
+      // synchronous, so it completes before React can re-render and
+      // trigger Protected.signinRedirect() (which would navigate to
+      // Cognito login and auto-re-authenticate via SSO).
+      const authority = env.cognito.authority;
+      const clientId = env.cognito.clientId;
+      window.sessionStorage.removeItem(`oidc.user:${authority}:${clientId}`);
+      // Mark that we just signed out, so when the app reloads at '/', the
+      // root page shows a "Signed out" screen instead of the Protected
+      // guard auto-re-signing-in via Cognito SSO.
+      window.sessionStorage.setItem('boilab:just-signed-out', 'true');
+    }
+    // Navigate away before React can re-render and trigger signinRedirect
+    // in Protected. The root page handles the signed-out UI.
+    router.push('/');
   };
 
   return (
