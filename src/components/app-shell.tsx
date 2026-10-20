@@ -57,7 +57,10 @@ function Sidebar() {
     (item) => !item.minRole || hasMinimumRole(groups, item.minRole),
   );
   return (
-    <aside className="hidden w-56 shrink-0 border-r border-neutral-200 bg-white md:block">
+    <aside
+      className="hidden w-56 shrink-0 border-r border-neutral-200 bg-white md:block"
+      aria-label="Main navigation"
+    >
       <div className="flex h-14 items-center px-6 font-semibold">Boilab</div>
       <nav className="space-y-1 px-3 py-2">
         {items.map((item) => {
@@ -83,6 +86,7 @@ function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? 'page' : undefined}
               className={cn(
                 base,
                 active
@@ -148,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="min-w-0 flex-1 px-6 py-8">
+        <main id="main-content" className="min-w-0 flex-1 px-6 py-8">
           {!isOnline && <OfflineBanner />}
           <UpdateNotification />
           <ErrorBoundary>{children}</ErrorBoundary>
