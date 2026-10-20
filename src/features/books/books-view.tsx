@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useAuth } from 'react-oidc-context';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -134,11 +135,13 @@ export function BooksView() {
                 <TR key={book.id}>
                   <TD>
                     {book.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <Image
                         src={book.coverUrl}
                         alt=""
+                        fill
+                        sizes="(max-width: 768px) 48px, 32px"
                         className="h-12 w-8 rounded object-cover"
+                        style={{ width: 48, height: 32 }}
                       />
                     ) : (
                       <div className="h-12 w-8 rounded bg-neutral-100" />
