@@ -65,11 +65,11 @@ export function PreviewSection({ bookId }: { bookId: string }) {
       ) : !canEdit ? (
         <dl className="grid grid-cols-2 gap-y-2 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-xs uppercase text-neutral-400">Enabled</dt>
+            <dt className="text-xs uppercase text-neutral-500">Enabled</dt>
             <dd>{data.enabled ? 'Yes' : 'No'}</dd>
           </div>
           <div>
-            <dt className="text-xs uppercase text-neutral-400">Mode</dt>
+            <dt className="text-xs uppercase text-neutral-500">Mode</dt>
             <dd>{data.mode}</dd>
           </div>
         </dl>

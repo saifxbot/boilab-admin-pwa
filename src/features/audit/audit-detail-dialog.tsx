@@ -12,7 +12,7 @@ import { useAuditLogDetail, type AuditLogDetail } from './use-audit';
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wide text-neutral-400">
+      <dt className="text-xs uppercase tracking-wide text-neutral-500">
         {label}
       </dt>
       <dd className="mt-0.5 text-sm text-neutral-800">{value || '—'}</dd>
@@ -28,7 +28,7 @@ function Json({ label, value }: { label: string; value: unknown }) {
     return null;
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wide text-neutral-400">
+      <dt className="text-xs uppercase tracking-wide text-neutral-500">
         {label}
       </dt>
       <dd className="mt-1">
