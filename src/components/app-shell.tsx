@@ -20,7 +20,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { OfflineBanner } from '@/components/ui/offline-banner';
 import { useNetworkStatus } from '@/lib/hooks/use-network-status';
 import { cn } from '@/lib/utils';
-import { cognitoLogoutUrl } from '@/lib/auth/oidc-config';
+import { env } from '@/config/env';
 import {
   groupsFromUser,
   hasMinimumRole,
@@ -108,23 +108,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     'staff';
   const role = highestRole(groupsFromUser(auth.user));
 
-  const logout = async () => {
-    try {
-      await auth.removeUser();
-    } catch (e) {
-      console.error('[logout] removeUser failed:', e);
-    }
-    // Mark that we just signed out, so when Cognito redirects back to the
-    // post-logout redirect URI, the app shows a signed-out page instead of
-    // auto-re-signing-in via the Protected guard.
+  const logout = () => {
     if (typeof window !== 'undefined') {
+      // Clear the OIDC session directly from sessionStorage. This is
+      // synchronous, so it completes before React can re-render and
+      // trigger Protected.signinRedirect() (which would navigate to
+      // Cognito login and auto-re-authenticate via SSO).
+      const authority = env.cognito.authority;
+      const clientId = env.cognito.clientId;
+      window.sessionStorage.removeItem(`oidc.user:${authority}:${clientId}`);
+      // Mark that we just signed out, so when the app reloads at '/', the
+      // root page shows a "Signed out" screen instead of the Protected
+      // guard auto-re-signing-in via Cognito SSO.
       window.sessionStorage.setItem('boilab:just-signed-out', 'true');
     }
-    try {
-      window.location.href = cognitoLogoutUrl();
-    } catch (e) {
-      console.error('[logout] redirect to Cognito logout failed:', e);
-    }
+    // Navigate away before React can re-render and trigger signinRedirect
+    // in Protected. The root page handles the signed-out UI.
+    window.location.href = '/';
   };
 
   return (
