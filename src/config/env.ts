@@ -2,11 +2,24 @@
  * Typed access to the public runtime config. All values are build-time
  * NEXT_PUBLIC_* envs (no secrets — this is a public SPA; the backend enforces
  * authorization).
+ *
+ * Required vars are validated at module load. In dev we warn; during `next
+ * build` we throw so a misconfigured environment never deploys.
  */
+function isBuildTime(): boolean {
+  return (
+    process.env.NEXT_PHASE === 'phase-production-build' ||
+    process.env.NODE_ENV === 'production'
+  );
+}
+
 function required(name: string, value: string | undefined): string {
   if (!value) {
-    // Fail loudly in dev; in prod the build injects these.
-    console.warn(`[env] Missing ${name}. Set it in .env.local`);
+    const msg = `[env] Missing ${name}. Set it in .env.local (or your hosting platform's build env).`;
+    if (isBuildTime()) {
+      throw new Error(msg);
+    }
+    console.warn(msg);
   }
   return value ?? '';
 }

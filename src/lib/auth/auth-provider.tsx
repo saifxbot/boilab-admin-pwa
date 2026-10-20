@@ -11,6 +11,30 @@ function TokenBridge({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setAccessTokenGetter(() => auth.user?.access_token);
   }, [auth.user]);
+
+  /**
+   * Global handler for 401/403 responses from the API client. On 401
+   * (token expired/invalid) we sign the user out and let the OIDC context
+   * re-authenticate on the next navigation.
+   */
+  useEffect(() => {
+    const onAuthError = (event: CustomEvent<{ status: number }>) => {
+      if (event.detail.status === 401) {
+        void auth.removeUser().catch(() => undefined);
+      }
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('boilab:auth-error', onAuthError as EventListener);
+      return () => {
+        window.removeEventListener(
+          'boilab:auth-error',
+          onAuthError as EventListener,
+        );
+      };
+    }
+    return undefined;
+  }, [auth]);
+
   return <>{children}</>;
 }
 

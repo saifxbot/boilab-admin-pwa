@@ -33,6 +33,19 @@ client.use({
     }
     return request;
   },
+  onResponse({ response }) {
+    // Globally surface 401/403 so the auth layer can sign the user out.
+    if (response.status === 401 || response.status === 403) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('boilab:auth-error', {
+            detail: { status: response.status },
+          }),
+        );
+      }
+    }
+    return response;
+  },
 });
 
 // --- envelope + errors ------------------------------------------------------
